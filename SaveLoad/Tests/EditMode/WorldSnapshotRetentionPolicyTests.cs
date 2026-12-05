@@ -6,7 +6,7 @@ namespace FakeMG.SaveLoad.Tests
     public sealed class WorldSnapshotRetentionPolicyTests
     {
         [Test]
-        public void SelectExpiredAutoSaves_SixAutoSavesAndMaximumFive_ReturnsOnlyOldestAutoSave()
+        public void SelectExpiredSnapshots_SixAutoSavesAndMaximumFive_ReturnsOnlyOldestAutoSave()
         {
             const string WORLD_ID = "world_aaaaaaaabbbbccccddddeeeeeeeeeeee";
             var snapshots = new[]
@@ -21,10 +21,30 @@ namespace FakeMG.SaveLoad.Tests
             };
             var retentionPolicy = new WorldSnapshotRetentionPolicy();
 
-            var expiredSnapshots = retentionPolicy.SelectExpiredAutoSaves(snapshots, 5);
+            var expiredSnapshots = retentionPolicy.SelectExpiredSnapshots(snapshots, SaveFileKind.Auto, 5);
 
             Assert.That(expiredSnapshots.Count, Is.EqualTo(1));
             Assert.That(expiredSnapshots[0].FileName, Is.EqualTo("autosave_1.sav"));
+        }
+
+        [Test]
+        public void SelectExpiredSnapshots_ManualSavesOverMaximum_ReturnsOldestManualSavesOnly()
+        {
+            const string WORLD_ID = "world_aaaaaaaabbbbccccddddeeeeeeeeeeee";
+            var snapshots = new[]
+            {
+                CreateSnapshot(WORLD_ID, "manual_3.sav", SaveFileKind.Manual, 3),
+                CreateSnapshot(WORLD_ID, "manual_1.sav", SaveFileKind.Manual, 1),
+                CreateSnapshot(WORLD_ID, "manual_2.sav", SaveFileKind.Manual, 2),
+                CreateSnapshot(WORLD_ID, "autosave_0.sav", SaveFileKind.Auto, 0),
+            };
+            var retentionPolicy = new WorldSnapshotRetentionPolicy();
+
+            var expiredSnapshots = retentionPolicy.SelectExpiredSnapshots(snapshots, SaveFileKind.Manual, 1);
+
+            Assert.That(expiredSnapshots.Count, Is.EqualTo(2));
+            Assert.That(expiredSnapshots[0].FileName, Is.EqualTo("manual_1.sav"));
+            Assert.That(expiredSnapshots[1].FileName, Is.EqualTo("manual_2.sav"));
         }
 
         private static WorldSnapshotSummary CreateSnapshot(

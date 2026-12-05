@@ -449,13 +449,15 @@ namespace FakeMG.SaveLoad
             }
 
             _activeWorldManifest = manifest;
-            if (snapshotKind == WorldSnapshotKind.Auto)
-            {
-                IReadOnlyList<WorldSnapshotSummary> expiredSnapshots = _retentionPolicy.SelectExpiredAutoSaves(
-                        _worldSaveRepository.GetSnapshots(manifest.WorldId),
-                        _configuration.MaximumAutoSaveCount);
-                _worldSaveRepository.DeleteSnapshots(expiredSnapshots);
-            }
+            SaveFileKind savedKind = snapshotKind == WorldSnapshotKind.Auto ? SaveFileKind.Auto : SaveFileKind.Manual;
+            int maximumRetainedCount = snapshotKind == WorldSnapshotKind.Auto
+                ? _configuration.MaximumAutoSaveCount
+                : _configuration.MaximumManualSaveCount;
+            IReadOnlyList<WorldSnapshotSummary> expiredSnapshots = _retentionPolicy.SelectExpiredSnapshots(
+                _worldSaveRepository.GetSnapshots(manifest.WorldId),
+                savedKind,
+                maximumRetainedCount);
+            _worldSaveRepository.DeleteSnapshots(expiredSnapshots);
 
             var successResult = new WorldSaveResult(
                 WorldSaveStatus.Success,
