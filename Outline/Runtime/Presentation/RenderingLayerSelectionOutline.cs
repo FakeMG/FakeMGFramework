@@ -1,4 +1,4 @@
-using System;
+using System.Collections.Generic;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
@@ -18,8 +18,9 @@ namespace FakeMG.Outline
 
         [SerializeField] private bool _keepOtherRenderingLayers = true;
 
-        private Renderer[] _targetRenderers = Array.Empty<Renderer>();
-        private uint[] _originalMasks = Array.Empty<uint>();
+        private readonly List<Renderer> _targetRenderers = new();
+        private readonly List<Renderer> _scannedRenderers = new();
+        private readonly Dictionary<Renderer, uint> _originalMasks = new();
         private bool _isSelected;
         private bool _isHovered;
         private bool _isUnavailable;
@@ -41,12 +42,10 @@ namespace FakeMG.Outline
 
         private void Awake()
         {
-            _targetRenderers = GetComponentsInChildren<Renderer>(true);
-            _originalMasks = new uint[_targetRenderers.Length];
-
-            for (int rendererIndex = 0; rendererIndex < _targetRenderers.Length; rendererIndex++)
+            GetComponentsInChildren(true, _targetRenderers);
+            foreach (Renderer targetRenderer in _targetRenderers)
             {
-                _originalMasks[rendererIndex] = _targetRenderers[rendererIndex].renderingLayerMask;
+                _originalMasks.Add(targetRenderer, targetRenderer.renderingLayerMask);
             }
         }
 
@@ -92,9 +91,8 @@ namespace FakeMG.Outline
         {
             boundsMeters = default;
             bool hasBounds = false;
-            for (int rendererIndex = 0; rendererIndex < _targetRenderers.Length; rendererIndex++)
+            foreach (Renderer targetRenderer in _targetRenderers)
             {
-                Renderer targetRenderer = _targetRenderers[rendererIndex];
                 if (targetRenderer == null || !targetRenderer.enabled || !targetRenderer.gameObject.activeInHierarchy)
                 {
                     continue;
@@ -112,6 +110,34 @@ namespace FakeMG.Outline
             }
 
             return hasBounds;
+        }
+
+        /// <summary>
+        /// Picks up renderers added below this object since <c>Awake</c>, such as an item put in a character's hand, and
+        /// gives back the original rendering layers of those that left. Cheap when nothing changed.
+        /// </summary>
+        public void RefreshRenderers()
+        {
+            GetComponentsInChildren(true, _scannedRenderers);
+            if (HasSameRenderers(_scannedRenderers))
+            {
+                return;
+            }
+
+            RestoreRenderersThatLeft();
+            foreach (Renderer scannedRenderer in _scannedRenderers)
+            {
+                _originalMasks.TryAdd(scannedRenderer, scannedRenderer.renderingLayerMask);
+            }
+
+            _targetRenderers.Clear();
+            _targetRenderers.AddRange(_scannedRenderers);
+            if (_isSelected)
+            {
+                ApplyRenderingLayers(true);
+            }
+
+            RefreshSelectionRegistration();
         }
 
         [Button]
@@ -181,16 +207,14 @@ namespace FakeMG.Outline
             uint outlineMaskValue = _outlineMask.value;
             uint selectedOutlineMaskValue = ActiveOutlineMask;
 
-            for (int rendererIndex = 0; rendererIndex < _targetRenderers.Length; rendererIndex++)
+            foreach (Renderer targetRenderer in _targetRenderers)
             {
-                Renderer targetRenderer = _targetRenderers[rendererIndex];
-
                 if (targetRenderer == null)
                 {
                     continue;
                 }
 
-                uint originalMask = _originalMasks[rendererIndex];
+                uint originalMask = _originalMasks[targetRenderer];
 
                 if (isSelected)
                 {
@@ -210,13 +234,50 @@ namespace FakeMG.Outline
 
         private void RefreshSelectionRegistration()
         {
-            if (_isSelected && isActiveAndEnabled && _targetRenderers.Length > 0)
+            if (_isSelected && isActiveAndEnabled && _targetRenderers.Count > 0)
             {
                 RenderingLayerOutlineSelectionRegistry.Shared.RegisterSelection(this, ActiveOutlineMask);
                 return;
             }
 
             RenderingLayerOutlineSelectionRegistry.Shared.UnregisterSelection(this);
+        }
+
+        private bool HasSameRenderers(List<Renderer> scannedRenderers)
+        {
+            if (scannedRenderers.Count != _targetRenderers.Count)
+            {
+                return false;
+            }
+
+            for (int rendererIndex = 0; rendererIndex < scannedRenderers.Count; rendererIndex++)
+            {
+                if (scannedRenderers[rendererIndex] != _targetRenderers[rendererIndex])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void RestoreRenderersThatLeft()
+        {
+            foreach (Renderer targetRenderer in _targetRenderers)
+            {
+                if (_scannedRenderers.Contains(targetRenderer))
+                {
+                    continue;
+                }
+
+                // A destroyed renderer has nothing left to restore.
+                if (targetRenderer != null)
+                {
+                    targetRenderer.renderingLayerMask = _originalMasks[targetRenderer];
+                }
+
+                _originalMasks.Remove(targetRenderer);
+            }
         }
 
         #endregion

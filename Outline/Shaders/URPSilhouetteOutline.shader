@@ -4,6 +4,9 @@ Shader "FakeMGFramework/Outline/URPSilhouetteOutline"
     {
         _OutlineColor("Outline Color", Color) = (1, 0.8, 0.05, 1)
         [IntRange] _OutlineThicknessPixels("Outline Thickness (Pixels)", Range(0, 16)) = 3
+        [Header(Interior Edges)]
+        _InteriorEdgeStartMeters("Start Depth Step (Meters, 0 Disables)", Range(0, 5)) = 0
+        _InteriorEdgeFullMeters("Full Opacity Depth Step (Meters)", Range(0, 5)) = 0
     }
 
     SubShader
@@ -22,6 +25,8 @@ Shader "FakeMGFramework/Outline/URPSilhouetteOutline"
         CBUFFER_START(UnityPerMaterial)
             half4 _OutlineColor;
             float _OutlineThicknessPixels;
+            float _InteriorEdgeStartMeters;
+            float _InteriorEdgeFullMeters;
         CBUFFER_END
 
         struct GeometryAttributes
@@ -116,6 +121,26 @@ Shader "FakeMGFramework/Outline/URPSilhouetteOutline"
             return dilatedDepth01;
         }
 
+        float DeviceDepthToEyeDepthMeters(float depth01)
+        {
+            if (unity_OrthoParams.w == 0.0)
+                return LinearEyeDepth(depth01, _ZBufferParams);
+
+            #if UNITY_REVERSED_Z
+                depth01 = 1.0 - depth01;
+            #endif
+            return lerp(_ProjectionParams.y, _ProjectionParams.z, depth01);
+        }
+
+        // A selected surface stepping well in front of another, such as one character overlapping another, draws a line
+        // over the farther one. The fade keeps limbs that cross the step from flickering.
+        half InteriorEdgeOpacity(float coveredDepth01, float nearestDepth01)
+        {
+            float stepMeters = DeviceDepthToEyeDepthMeters(coveredDepth01) - DeviceDepthToEyeDepthMeters(nearestDepth01);
+            float fadeMeters = max(_InteriorEdgeFullMeters - _InteriorEdgeStartMeters, 0.0001);
+            return saturate((stepMeters - _InteriorEdgeStartMeters) / fadeMeters);
+        }
+
         float HorizontalDilationFragment(OutlineVaryings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -133,12 +158,16 @@ Shader "FakeMGFramework/Outline/URPSilhouetteOutline"
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
             int2 pixelPosition = int2(input.positionCS.xy) - (int2)_MaskOriginPixels.xy;
             float originalDepth01 = LOAD_TEXTURE2D_X(_SelectionMask, pixelPosition).r;
-            clip(-originalDepth01 - 0.000001);
+            bool isCovered = originalDepth01 >= 0.0;
+            bool hasInteriorEdges = _InteriorEdgeStartMeters > 0.0;
+            clip(isCovered && !hasInteriorEdges ? -1.0 : 1.0);
             float dilatedDepth01 = DilateMask(pixelPosition, int2(0, 1), false);
             clip(dilatedDepth01);
+            half opacity = isCovered ? InteriorEdgeOpacity(originalDepth01, dilatedDepth01) : 1.0;
+            clip(opacity - 0.001);
 
             CompositeOutput output;
-            output.color = _OutlineColor;
+            output.color = half4(_OutlineColor.rgb, _OutlineColor.a * opacity);
             // Test the expanded exterior against scene depth without cutting holes into the solid mask.
             output.depth = dilatedDepth01;
             return output;

@@ -6,7 +6,11 @@ Requires Unity 6000.3 / URP 17.3 with Render Graph enabled.
 
 Add `RenderingLayerSilhouetteOutlineRenderFeature`, assign its material and layer filters, and use `RenderingLayerSelectionOutline` for selection.
 
-Selected meshes merge into one silhouette. Alpha cutouts and vertex deformation are unsupported; transparent occluders must write depth. Upgrade the shader and renderer feature together.
+Selected meshes merge into one silhouette. To keep overlapping objects apart, such as one character standing in front of another, set the material's **Start Depth Step**: a line is drawn over the farther surface wherever a nearer selected surface steps in front of it by at least that many meters, fading in until **Full Opacity Depth Step**. Objects side by side at about the same depth still merge, and an object's own parts can draw a line when one passes well in front of another. Leave it at 0 to merge everything.
+
+`RenderingLayerSelectionOutline` collects its renderers in `Awake`. Call `RefreshRenderers` when renderers are added or removed below it later, such as an item put in a hand; it is cheap when nothing changed.
+
+Alpha cutouts and vertex deformation are unsupported; transparent occluders must write depth. Upgrade the shader and renderer feature together.
 
 ## Baked hull
 

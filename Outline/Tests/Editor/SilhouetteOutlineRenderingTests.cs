@@ -11,6 +11,11 @@ namespace FakeMG.Outline.Tests
         private const string SHADER_GUID = "7235c96192b2e6e44be3a6b34a0607ae";
         private const int TEXTURE_SIZE_PIXELS = 64;
         private static readonly RectInt MASK_RECT_PIXELS = new(24, 24, 16, 16);
+        // The right half of the mask sits this much nearer, like one character standing in front of another.
+        private const int NEARER_HALF_START_X_PIXELS = 32;
+        private const float FARTHER_EYE_DEPTH_METERS = 6f;
+        private const float NEARER_EYE_DEPTH_METERS = 4f;
+        private static readonly Vector2 ORTHOGRAPHIC_NEAR_FAR_METERS = new(0f, 10f);
 
         private readonly List<Object> _temporaryObjects = new();
         private readonly List<RenderTexture> _renderTextures = new();
@@ -149,6 +154,54 @@ namespace FakeMG.Outline.Tests
         }
 
         [Test]
+        public void InteriorEdges_StepPastFullOpacity_DrawAnOpaqueLineOnTheFartherSurfaceOnly()
+        {
+            SetInteriorEdges(0.5f, 1f);
+
+            Texture2D result = RenderOutline(CreateSteppedMaskTexture(), orthographicNearFarMeters: ORTHOGRAPHIC_NEAR_FAR_METERS);
+
+            Assert.That(IsYellow(result.GetPixel(NEARER_HALF_START_X_PIXELS - 1, 32)), Is.True);
+            Assert.That(IsYellow(result.GetPixel(NEARER_HALF_START_X_PIXELS - 3, 32)), Is.True);
+            Assert.That(IsYellow(result.GetPixel(NEARER_HALF_START_X_PIXELS - 4, 32)), Is.False, "The line is as thick as the outline.");
+            Assert.That(IsYellow(result.GetPixel(NEARER_HALF_START_X_PIXELS, 32)), Is.False, "The nearer surface is never covered.");
+        }
+
+        [Test]
+        public void InteriorEdges_StepBelowTheStart_DrawNothingInsideTheSelection()
+        {
+            SetInteriorEdges(3f, 4f);
+
+            Texture2D result = RenderOutline(CreateSteppedMaskTexture(), orthographicNearFarMeters: ORTHOGRAPHIC_NEAR_FAR_METERS);
+
+            Assert.That(CountYellowPixels(result, MASK_RECT_PIXELS), Is.Zero);
+        }
+
+        [Test]
+        public void InteriorEdges_StepWithinTheFade_DrawAPartlyTransparentLine()
+        {
+            SetInteriorEdges(1f, 3f);
+
+            Texture2D result = RenderOutline(CreateSteppedMaskTexture(), orthographicNearFarMeters: ORTHOGRAPHIC_NEAR_FAR_METERS);
+
+            // The result texture stores sRGB in a linear project, so the blend is compared in linear space.
+            Color storedLine = result.GetPixel(NEARER_HALF_START_X_PIXELS - 1, 32);
+            Color halfwayLine = QualitySettings.activeColorSpace == ColorSpace.Linear ? storedLine.linear : storedLine;
+            Assert.That(halfwayLine.r, Is.EqualTo(0.5f).Within(0.1f));
+            Assert.That(halfwayLine.g, Is.EqualTo(0.5f).Within(0.1f));
+        }
+
+        [Test]
+        public void InteriorEdges_Enabled_KeepTheExteriorContour()
+        {
+            SetInteriorEdges(0.5f, 1f);
+
+            Texture2D result = RenderOutline(CreateSteppedMaskTexture(), orthographicNearFarMeters: ORTHOGRAPHIC_NEAR_FAR_METERS);
+
+            Assert.That(IsYellow(result.GetPixel(MASK_RECT_PIXELS.xMin - 1, 32)), Is.True);
+            Assert.That(IsYellow(result.GetPixel(MASK_RECT_PIXELS.xMax, 32)), Is.True);
+        }
+
+        [Test]
         public void BodySubmeshesAndSeparateWheels_CombineWithoutInteriorContours()
         {
             Mesh body = CreateBodyMesh();
@@ -211,7 +264,36 @@ namespace FakeMG.Outline.Tests
             return mask;
         }
 
-        private Texture2D RenderOutline(Texture mask, float sceneClearDepth01 = 1f, RectInt? rectanglePixels = null)
+        private void SetInteriorEdges(float startMeters, float fullMeters)
+        {
+            _material.SetFloat("_InteriorEdgeStartMeters", startMeters);
+            _material.SetFloat("_InteriorEdgeFullMeters", fullMeters);
+        }
+
+        private Texture2D CreateSteppedMaskTexture()
+        {
+            Texture2D mask = CreateMaskTexture(false);
+            for (int yPixels = MASK_RECT_PIXELS.yMin; yPixels < MASK_RECT_PIXELS.yMax; yPixels++)
+            {
+                for (int xPixels = MASK_RECT_PIXELS.xMin; xPixels < MASK_RECT_PIXELS.xMax; xPixels++)
+                {
+                    float eyeDepthMeters = xPixels < NEARER_HALF_START_X_PIXELS ? FARTHER_EYE_DEPTH_METERS : NEARER_EYE_DEPTH_METERS;
+                    mask.SetPixel(xPixels, yPixels, new Color(OrthographicDeviceDepth(eyeDepthMeters), 0f, 0f, 0f));
+                }
+            }
+
+            mask.Apply();
+            return mask;
+        }
+
+        private static float OrthographicDeviceDepth(float eyeDepthMeters)
+        {
+            float depth01 = Mathf.InverseLerp(ORTHOGRAPHIC_NEAR_FAR_METERS.x, ORTHOGRAPHIC_NEAR_FAR_METERS.y, eyeDepthMeters);
+            return SystemInfo.usesReversedZBuffer ? 1f - depth01 : depth01;
+        }
+
+        private Texture2D RenderOutline(Texture mask, float sceneClearDepth01 = 1f, RectInt? rectanglePixels = null,
+            Vector2? orthographicNearFarMeters = null)
         {
             RenderTexture horizontalMask = TrackObject(new RenderTexture(mask.width, mask.height, 0, RenderTextureFormat.RFloat));
             Assert.That(horizontalMask.Create(), Is.True);
@@ -225,6 +307,12 @@ namespace FakeMG.Outline.Tests
             properties.SetVector("_MaskOriginPixels", new Vector4(targetRectanglePixels.x, targetRectanglePixels.y, 0f, 0f));
             properties.SetVector("_OutlineMaskClipScaleOffset", OutlineScreenBounds.CalculateClipScaleOffset(targetRectanglePixels,
                 TEXTURE_SIZE_PIXELS, TEXTURE_SIZE_PIXELS, SystemInfo.graphicsUVStartsAtTop));
+            if (orthographicNearFarMeters is Vector2 nearFarMeters)
+            {
+                // No camera renders here, so the camera values that turn mask depth into meters are supplied directly.
+                properties.SetVector("unity_OrthoParams", new Vector4(1f, 1f, 0f, 1f));
+                properties.SetVector("_ProjectionParams", new Vector4(1f, nearFarMeters.x, nearFarMeters.y, 1f / nearFarMeters.y));
+            }
             using (var commands = new CommandBuffer())
             {
                 commands.SetRenderTarget(horizontalMask);

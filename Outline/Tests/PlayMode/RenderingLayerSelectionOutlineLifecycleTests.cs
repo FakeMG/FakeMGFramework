@@ -169,9 +169,91 @@ namespace FakeMG.Outline.Tests
             Assert.That(RenderingLayerOutlineSelectionRegistry.Shared.ActiveSelectionCount, Is.EqualTo(1));
         }
 
+        [Test]
+        public void RefreshRenderers_RendererAddedLater_GetsTheSelectedOutline()
+        {
+            RenderingLayerSelectionOutline controller = InstantiateController();
+            controller.SetSelected(true);
+            Renderer addedRenderer = AddChildRenderer(controller, Vector3.zero);
+
+            controller.RefreshRenderers();
+
+            Assert.That(addedRenderer.renderingLayerMask, Is.EqualTo(ORIGINAL_RENDERING_MASK | SELECTION_MASK));
+        }
+
+        [Test]
+        public void RefreshRenderers_RendererMovedAway_GetsItsOriginalLayersBack()
+        {
+            RenderingLayerSelectionOutline controller = InstantiateController();
+            controller.SetSelected(true);
+            Renderer addedRenderer = AddChildRenderer(controller, Vector3.zero);
+            controller.RefreshRenderers();
+
+            addedRenderer.transform.SetParent(null);
+            controller.RefreshRenderers();
+            controller.SetSelected(false);
+            controller.SetSelected(true);
+
+            Assert.That(addedRenderer.renderingLayerMask, Is.EqualTo(ORIGINAL_RENDERING_MASK));
+        }
+
+        [Test]
+        public void RefreshRenderers_RendererAddedLater_GrowsTheWorldBounds()
+        {
+            RenderingLayerSelectionOutline controller = InstantiateController();
+            Assert.That(controller.TryGetWorldBounds(out Bounds originalBoundsMeters), Is.True);
+            Vector3 farAwayMeters = originalBoundsMeters.center + new Vector3(20f, 0f, 0f);
+            AddChildRenderer(controller, farAwayMeters);
+
+            controller.RefreshRenderers();
+
+            Assert.That(controller.TryGetWorldBounds(out Bounds refreshedBoundsMeters), Is.True);
+            Assert.That(refreshedBoundsMeters.Contains(farAwayMeters), Is.True);
+        }
+
+        [Test]
+        public void RefreshRenderers_RendererDestroyed_KeepsTheRestSelected()
+        {
+            RenderingLayerSelectionOutline controller = InstantiateController();
+            controller.SetSelected(true);
+            Renderer addedRenderer = AddChildRenderer(controller, Vector3.zero);
+            controller.RefreshRenderers();
+
+            Object.DestroyImmediate(addedRenderer.gameObject);
+            controller.RefreshRenderers();
+
+            Assert.That(RenderingLayerOutlineSelectionRegistry.Shared.HasSelection(SELECTION_MASK), Is.True);
+            Assert.That(controller.GetComponent<Renderer>().renderingLayerMask, Is.EqualTo(ORIGINAL_RENDERING_MASK | SELECTION_MASK));
+        }
+
+        [Test]
+        public void RefreshRenderers_RendererAddedWhileNotSelected_IsOutlinedOnceSelected()
+        {
+            RenderingLayerSelectionOutline controller = InstantiateController();
+            Renderer addedRenderer = AddChildRenderer(controller, Vector3.zero);
+
+            controller.RefreshRenderers();
+            uint unselectedMask = addedRenderer.renderingLayerMask;
+            controller.SetSelected(true);
+
+            Assert.That(unselectedMask, Is.EqualTo(ORIGINAL_RENDERING_MASK));
+            Assert.That(addedRenderer.renderingLayerMask, Is.EqualTo(ORIGINAL_RENDERING_MASK | SELECTION_MASK));
+        }
+
         #endregion
 
         #region Private Methods
+
+        private Renderer AddChildRenderer(RenderingLayerSelectionOutline controller, Vector3 positionMeters)
+        {
+            GameObject child = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _instances.Add(child);
+            child.transform.SetParent(controller.transform, false);
+            child.transform.position = positionMeters;
+            Renderer childRenderer = child.GetComponent<Renderer>();
+            childRenderer.renderingLayerMask = ORIGINAL_RENDERING_MASK;
+            return childRenderer;
+        }
 
         private RenderingLayerSelectionOutline InstantiateController()
         {
