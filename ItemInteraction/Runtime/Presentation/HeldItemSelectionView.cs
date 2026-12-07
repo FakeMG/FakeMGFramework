@@ -1,3 +1,4 @@
+using System;
 using FakeMG.Framework;
 using UnityEngine;
 using VContainer;
@@ -17,6 +18,9 @@ namespace FakeMG.ItemInteraction
         public bool HasHeldItem => _heldItemInstance != null;
 
         public GameObject HeldItemInstance => _heldItemInstance;
+
+        /// <summary>Raised after a held item is put in a hand or taken out of it, e.g. so an outline can include it.</summary>
+        public event Action OnHeldItemChanged;
 
         #region Public Methods
 
@@ -50,6 +54,7 @@ namespace FakeMG.ItemInteraction
             }
 
             _heldItemPresentation.ApplyHandPoseAndBeginGrips(heldItem, _heldItemInstance);
+            OnHeldItemChanged?.Invoke();
         }
 
         public void HideSelection()
@@ -63,6 +68,7 @@ namespace FakeMG.ItemInteraction
             _heldItemInstance.SetActive(false);
             _heldItemPrefabPool.ReleaseInstance(_heldItemInstance);
             _heldItemInstance = null;
+            OnHeldItemChanged?.Invoke();
         }
 
         #endregion
