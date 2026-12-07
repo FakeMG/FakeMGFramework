@@ -6,7 +6,8 @@
         "UniTask",
         "FakeMG.Audio",
         "FakeMG.Framework",
-        "DOTween.Modules"
+        "DOTween.Modules",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

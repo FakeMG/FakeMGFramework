@@ -1,5 +1,5 @@
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.GodCamera
@@ -7,171 +7,171 @@ namespace FakeMG.GodCamera
     [CreateAssetMenu(menuName = FakeMGEditorMenus.CAMERA + "/Camera Profile SO")]
     public class CameraProfileSO : ScriptableObject
     {
-        [TitleGroup("Projection", "Selects the camera projection and controls its shared viewing angle.")]
+        [Title("Projection")]
         [SerializeField]
-        [PropertyTooltip("Determines whether zoom changes orthographic size or perspective camera distance.")]
+        [Tooltip("Determines whether zoom changes orthographic size or perspective camera distance.")]
         private CameraProjectionType _projectionType = CameraProjectionType.Orthographic;
 
-        [TitleGroup("Projection")]
+        // [TitleGroup("Projection")]
         [SerializeField]
-        [PropertyRange(1f, 89f)]
-        [SuffixLabel("degrees", overlay: true)]
-        [PropertyTooltip("Downward angle from the horizontal plane. Higher values look more directly at the ground.")]
+        [Range(1f, 89f)]
+        // [SuffixLabel("degrees", overlay: true)]
+        [Tooltip("Downward angle from the horizontal plane. Higher values look more directly at the ground.")]
         private float _pitchDegrees = 40f;
 
-        [FoldoutGroup("Projection/Orthographic", expanded: true)]
+        [FoldoutGroup("Projection/Orthographic")]
         [SerializeField]
-        [MinValue(0.01f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Distance between the camera and focus point in orthographic mode. This changes perspective depth without changing visible size.")]
+        [Min(0.01f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Distance between the camera and focus point in orthographic mode. This changes perspective depth without changing visible size.")]
         private float _cameraDistanceMeters = 12f;
 
         [FoldoutGroup("Projection/Orthographic")]
         [SerializeField]
-        [MinValue(0.01f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Closest orthographic zoom. Orthographic size is half of the visible vertical span.")]
+        [Min(0.01f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Closest orthographic zoom. Orthographic size is half of the visible vertical span.")]
         private float _minimumOrthographicSizeMeters = 3f;
 
         [FoldoutGroup("Projection/Orthographic")]
         [SerializeField]
-        [MinValue(0.01f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Farthest orthographic zoom. Orthographic size is half of the visible vertical span.")]
+        [Min(0.01f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Farthest orthographic zoom. Orthographic size is half of the visible vertical span.")]
         private float _maximumOrthographicSizeMeters = 10f;
 
         [FoldoutGroup("Projection/Orthographic")]
         [SerializeField]
-        [MinValue(0.01f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Orthographic size applied when the camera rig initializes.")]
+        [Min(0.01f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Orthographic size applied when the camera rig initializes.")]
         private float _defaultOrthographicSizeMeters = 6f;
 
         [FoldoutGroup("Projection/Orthographic")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Per-edge X/Z allowance beyond the camera bounds in orthographic mode.")]
+        [Min(0f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Per-edge X/Z allowance beyond the camera bounds in orthographic mode.")]
         private Vector2 _orthographicBoundsOffsetMeters;
 
-        [FoldoutGroup("Projection/Perspective", expanded: true)]
+        [FoldoutGroup("Projection/Perspective")]
         [SerializeField]
-        [PropertyRange(1f, 179f)]
-        [SuffixLabel("degrees", overlay: true)]
-        [PropertyTooltip("Vertical perspective field of view.")]
+        [Range(1f, 179f)]
+        // [SuffixLabel("degrees", overlay: true)]
+        [Tooltip("Vertical perspective field of view.")]
         private float _fieldOfViewDegrees = 35f;
 
         [FoldoutGroup("Projection/Perspective")]
         [SerializeField]
-        [MinValue(0.01f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Closest perspective zoom, measured from the camera to its focus point.")]
+        [Min(0.01f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Closest perspective zoom, measured from the camera to its focus point.")]
         private float _minimumCameraDistanceMeters = 6f;
 
         [FoldoutGroup("Projection/Perspective")]
         [SerializeField]
-        [MinValue(0.01f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Farthest perspective zoom, measured from the camera to its focus point.")]
+        [Min(0.01f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Farthest perspective zoom, measured from the camera to its focus point.")]
         private float _maximumCameraDistanceMeters = 20f;
 
         [FoldoutGroup("Projection/Perspective")]
         [SerializeField]
-        [MinValue(0.01f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Camera-to-focus distance applied when the camera rig initializes.")]
+        [Min(0.01f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Camera-to-focus distance applied when the camera rig initializes.")]
         private float _defaultCameraDistanceMeters = 12f;
 
         [FoldoutGroup("Projection/Perspective")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Per-edge X/Z allowance beyond the camera bounds in perspective mode.")]
+        [Min(0f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Per-edge X/Z allowance beyond the camera bounds in perspective mode.")]
         private Vector2 _perspectiveBoundsOffsetMeters;
 
         [FoldoutGroup("Projection/Clipping")]
         [SerializeField]
-        [MinValue(0.001f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Closest distance rendered by the gameplay and Cinemachine cameras.")]
+        [Min(0.001f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Closest distance rendered by the gameplay and Cinemachine cameras.")]
         private float _nearClipPlaneMeters = 0.3f;
 
         [FoldoutGroup("Projection/Clipping")]
         [SerializeField]
-        [MinValue(0.01f)]
-        [SuffixLabel("m", overlay: true)]
-        [PropertyTooltip("Farthest distance rendered by the gameplay and Cinemachine cameras.")]
+        [Min(0.01f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Farthest distance rendered by the gameplay and Cinemachine cameras.")]
         private float _farClipPlaneMeters = 100f;
 
-        [TitleGroup("Pan", "Controls keyboard, stick, pointer-drag, and gamepad-drag movement.")]
+        [Title("Pan")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("m/s", overlay: true)]
-        [PropertyTooltip("Maximum focus-point movement speed for directional and gamepad drag input.")]
+        [Min(0f)]
+        // [SuffixLabel("m/s", overlay: true)]
+        [Tooltip("Maximum focus-point movement speed for directional and gamepad drag input.")]
         private float _panSpeedMetersPerSecond = 12f;
 
-        [TitleGroup("Pan")]
+        // [TitleGroup("Pan")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("seconds", overlay: true)]
-        [PropertyTooltip("Time used to smooth directional pan velocity.")]
+        [Min(0f)]
+        // [SuffixLabel("seconds", overlay: true)]
+        [Tooltip("Time used to smooth directional pan velocity.")]
         private float _panSmoothingSeconds = 0.12f;
 
-        [TitleGroup("Pan")]
+        // [TitleGroup("Pan")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("seconds", overlay: true)]
-        [PropertyTooltip("Time used to smooth pointer and gamepad drag movement.")]
+        [Min(0f)]
+        // [SuffixLabel("seconds", overlay: true)]
+        [Tooltip("Time used to smooth pointer and gamepad drag movement.")]
         private float _dragPanSmoothingSeconds = 0.04f;
 
-        [TitleGroup("Zoom", "Controls zoom response and the world point retained while zooming.")]
+        [Title("Zoom")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("m/s", overlay: true)]
-        [PropertyTooltip("Continuous zoom speed used by controller input.")]
+        [Min(0f)]
+        // [SuffixLabel("m/s", overlay: true)]
+        [Tooltip("Continuous zoom speed used by controller input.")]
         private float _zoomSpeedMetersPerSecond = 8f;
 
-        [TitleGroup("Zoom")]
+        // [TitleGroup("Zoom")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("m/step", overlay: true)]
-        [PropertyTooltip("Zoom change produced by one normalized mouse-wheel step.")]
+        [Min(0f)]
+        // [SuffixLabel("m/step", overlay: true)]
+        [Tooltip("Zoom change produced by one normalized mouse-wheel step.")]
         private float _pointerZoomSizeStepMeters = 1f;
 
-        [TitleGroup("Zoom")]
+        // [TitleGroup("Zoom")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("seconds", overlay: true)]
-        [PropertyTooltip("Time used to smooth zoom and its focus-position correction.")]
+        [Min(0f)]
+        // [SuffixLabel("seconds", overlay: true)]
+        [Tooltip("Time used to smooth zoom and its focus-position correction.")]
         private float _zoomSmoothingSeconds = 0.1f;
 
-        [FoldoutGroup("Zoom/Anchoring", expanded: true)]
+        [FoldoutGroup("Zoom/Anchoring")]
         [SerializeField]
-        [PropertyTooltip("World-space point kept stationary while zooming with the mouse wheel.")]
+        [Tooltip("World-space point kept stationary while zooming with the mouse wheel.")]
         private CameraZoomAnchorMode _mouseZoomAnchorMode = CameraZoomAnchorMode.PointerGroundPoint;
 
         [FoldoutGroup("Zoom/Anchoring")]
         [SerializeField]
-        [PropertyTooltip("World-space point kept stationary while zooming with a controller.")]
+        [Tooltip("World-space point kept stationary while zooming with a controller.")]
         private CameraZoomAnchorMode _controllerZoomAnchorMode = CameraZoomAnchorMode.ScreenCenter;
 
-        [TitleGroup("Rotation", "Controls optional stepped rotation around the focus point.")]
+        [Title("Rotation")]
         [SerializeField]
-        [PropertyTooltip("Determines whether rotation input is ignored or applied in fixed steps.")]
+        [Tooltip("Determines whether rotation input is ignored or applied in fixed steps.")]
         private CameraRotationMode _rotationMode = CameraRotationMode.Step;
 
-        [TitleGroup("Rotation")]
+        // [TitleGroup("Rotation")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("degrees", overlay: true)]
-        [PropertyTooltip("Yaw added for each left or right rotation command.")]
+        [Min(0f)]
+        // [SuffixLabel("degrees", overlay: true)]
+        [Tooltip("Yaw added for each left or right rotation command.")]
         private float _rotationStepDegrees = 90f;
 
-        [TitleGroup("Rotation")]
+        // [TitleGroup("Rotation")]
         [SerializeField]
-        [MinValue(0f)]
-        [SuffixLabel("seconds", overlay: true)]
-        [PropertyTooltip("Time used to smooth yaw toward the requested rotation step.")]
+        [Min(0f)]
+        // [SuffixLabel("seconds", overlay: true)]
+        [Tooltip("Time used to smooth yaw toward the requested rotation step.")]
         private float _rotationSmoothingSeconds = 0.18f;
 
         public CameraProjectionType ProjectionType => _projectionType;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using FakeMG.Framework.ExtensionMethods;
 using FakeMG.InputHints;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,14 +14,14 @@ namespace FakeMG.KeyBinding
     {
         [Header("Layout")]
         [Tooltip("Follows keyboard and gamepad navigation so the selected binding is always in view.")]
-        [Required, SerializeField] private ScrollRect _scrollRect;
-        [Required, SerializeField] private RectTransform _content;
-        [Required, SerializeField] private GameObject _secondaryColumnHeader;
+        [SerializeField, Required] private ScrollRect _scrollRect;
+        [SerializeField, Required] private RectTransform _content;
+        [SerializeField, Required] private GameObject _secondaryColumnHeader;
 
         [Space]
         [Header("Prefabs")]
-        [Required, SerializeField] private TMP_Text _sectionHeaderPrefab;
-        [Required, SerializeField] private KeyBindingRowView _rowPrefab;
+        [SerializeField, Required] private TMP_Text _sectionHeaderPrefab;
+        [SerializeField, Required] private KeyBindingRowView _rowPrefab;
 
         private readonly List<ListedSection> _sections = new();
         private readonly List<KeyBindingSlotView> _slotViews = new();

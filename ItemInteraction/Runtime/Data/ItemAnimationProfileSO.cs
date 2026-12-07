@@ -1,6 +1,6 @@
 using FakeMG.Framework;
 using System;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.ItemInteraction
@@ -27,7 +27,7 @@ namespace FakeMG.ItemInteraction
 
         [Header("Playback")]
         [Tooltip("Blend duration between item poses, in seconds.")]
-        [MinValue(0f)]
+        [Min(0f)]
         [SerializeField] private float _fadeDurationSeconds = 0.2f;
         [Tooltip("Normalized time (0-1) across the whole use sequence at which the item's action takes effect.")]
         [Range(0f, 1f)]

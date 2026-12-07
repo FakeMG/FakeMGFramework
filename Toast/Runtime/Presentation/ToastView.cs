@@ -1,4 +1,4 @@
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using TMPro;
 using UnityEngine;
 

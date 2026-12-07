@@ -4,7 +4,8 @@
     "references": [
         "GUID:75469ad4d38634e559750d17036d5f7c",
         "GUID:f51ebe6a0ceec4240a699833d6309b23",
-        "GUID:6ce9c02b47be2ca41ae7d84dcaec625a"
+        "GUID:6ce9c02b47be2ca41ae7d84dcaec625a",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

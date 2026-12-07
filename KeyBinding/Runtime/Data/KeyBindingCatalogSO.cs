@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,7 +11,7 @@ namespace FakeMG.KeyBinding
     [CreateAssetMenu(menuName = FakeMGEditorMenus.KEY_BINDING + "/Key Binding Catalog SO")]
     public sealed class KeyBindingCatalogSO : ScriptableObject
     {
-        [InfoBox("Leave out actions bound to Escape, Start or the left and right mouse buttons: those stay reserved for menus and clicks.")]
+        [HelpBox("Leave out actions bound to Escape, Start or the left and right mouse buttons: those stay reserved for menus and clicks.", UnityEngine.UIElements.HelpBoxMessageType.Info)]
         [SerializeField] private List<KeyBindingSection> _sections = new();
 
         public IReadOnlyList<KeyBindingSection> Sections => _sections;
@@ -33,7 +33,7 @@ namespace FakeMG.KeyBinding
         [SerializeField] private string _label;
         [Tooltip("Shown beside the list while the action is focused.")]
         [SerializeField, TextArea] private string _description;
-        [Required, SerializeField] private InputActionReference _actionReference;
+        [SerializeField, Required] private InputActionReference _actionReference;
         [Tooltip("For a composite such as WASD movement, the part to rebind, e.g. 'up'. Empty for a plain action.")]
         [SerializeField] private string _compositePartName;
 

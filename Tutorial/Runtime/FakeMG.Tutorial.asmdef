@@ -12,7 +12,8 @@
         "DOTween.Modules",
         "FakeMG.Framework",
         "FakeMG.SaveLoad",
-        "VContainer"
+        "VContainer",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

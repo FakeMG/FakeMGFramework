@@ -1,19 +1,19 @@
-﻿using Sirenix.OdinInspector;
+﻿using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 
 namespace FakeMG.Framework
 {
     [CreateAssetMenu(menuName = FakeMGEditorMenus.ROOT + "/IdentitySO")]
-    public class IdentitySO : SerializedScriptableObject
+    public class IdentitySO : ScriptableObject
     {
         [Title("Identity Info")]
         [Required]
-        [DelayedProperty]
+        [Delayed]
         [SerializeField] private string _id;
         [SerializeField] private string _itemName;
         [SerializeField, TextArea(3, 5)] protected string _description;
-        [PreviewField(75, ObjectFieldAlignment.Left)]
+        [PreviewField(75, UnityEngine.UIElements.Align.FlexStart)]
         [SerializeField] private AssetReferenceSprite _iconSpriteAsset;
 
         public string Id => _id;
@@ -29,7 +29,7 @@ namespace FakeMG.Framework
             _iconSpriteAsset = iconSpriteAsset;
         }
 
-        [Button("Set ID From Name")]
+        [Button]
         private void SetIDFromName()
         {
             _id = _itemName.Replace(" ", "_").ToLowerInvariant();
@@ -55,7 +55,7 @@ namespace FakeMG.Framework
             }
         }
 
-        [Button("Set ID From File Name")]
+        [Button]
         private void SetIDFromFileName()
         {
             if (string.IsNullOrEmpty(name)) return;

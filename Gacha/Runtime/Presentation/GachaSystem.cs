@@ -1,22 +1,22 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Framework.Gacha
 {
     public class GachaSystem : MonoBehaviour
     {
-        [SerializeField, ValidateInput("ValidateProbabilities", "All probabilities must add up to 1.0")]
+        [SerializeField, ValidateInput(nameof(ValidateProbabilities), "All probabilities must add up to 1.0")]
         private List<GachaRewardData> _rewards;
 
         public List<GachaRewardData> Rewards => _rewards;
 
-        private bool ValidateProbabilities()
+        private bool ValidateProbabilities(List<GachaRewardData> rewards)
         {
-            if (_rewards == null || _rewards.Count == 0) return true;
+            if (rewards == null || rewards.Count == 0) return true;
 
-            float totalProbability = _rewards.Sum(reward => reward.Probability);
+            float totalProbability = rewards.Sum(reward => reward.Probability);
             return Mathf.Approximately(totalProbability, 1f);
         }
 

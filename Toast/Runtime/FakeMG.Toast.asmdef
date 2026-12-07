@@ -8,7 +8,8 @@
         "UniTask.DOTween",
         "DOTween.Modules",
         "Unity.TextMeshPro",
-        "Unity.ResourceManager"
+        "Unity.ResourceManager",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -9,7 +9,8 @@
         "Unity.ResourceManager",
         "UniTask",
         "VContainer",
-        "DOTween.Modules"
+        "DOTween.Modules",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

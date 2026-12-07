@@ -8,8 +8,7 @@
         "UniTask",
         "Unity.Addressables",
         "Unity.ResourceManager",
-        "TNRD.NSubstitute",
-        "Sirenix.Serialization"
+        "TNRD.NSubstitute"
     ],
     "includePlatforms": [
         "Editor"
@@ -17,8 +16,6 @@
     "optionalUnityReferences": [
         "TestAssemblies"
     ],
-    "precompiledReferences": [
-        "Sirenix.Serialization.dll"
-    ],
+    "precompiledReferences": [],
     "autoReferenced": false
 }

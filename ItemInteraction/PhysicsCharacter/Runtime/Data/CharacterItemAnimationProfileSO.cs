@@ -1,7 +1,7 @@
 using System;
 using FakeMG.Framework;
 using PhysicsCharacterController;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.ItemInteraction

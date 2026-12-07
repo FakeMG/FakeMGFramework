@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,9 +7,9 @@ namespace FakeMG.Settings
 {
     public sealed class SettingRowView : MonoBehaviour, ISettingRow
     {
-        [Required, SerializeField] private SettingUIBinder _binder;
-        [Required, SerializeField] private SettingRowHighlight _highlight;
-        [Required, SerializeField] private Selectable[] _selectables;
+        [SerializeField, Required] private SettingUIBinder _binder;
+        [SerializeField, Required] private SettingRowHighlight _highlight;
+        [SerializeField, Required] private Selectable[] _selectables;
 
         public string Title => _binder.SettingSO.Label;
         public string Description => _binder.SettingSO.Description;

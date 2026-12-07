@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Audio
@@ -21,7 +21,7 @@ namespace FakeMG.Audio
 
         [Header("Configuration")]
         [SerializeField]
-        [EnumToggleButtons]
+        // [EnumToggleButtons]
         private ConfigurationMode _configurationMode = ConfigurationMode.UsePredefined;
 
         [SerializeField]
@@ -32,7 +32,6 @@ namespace FakeMG.Audio
         #region Override Settings
         [SerializeField]
         [ShowIf(nameof(ShowOverrideSettings))]
-        [BoxGroup("Override Settings")]
         [BoxGroup("Override Settings/Output & Priority")]
         private bool _overridePriority;
 
@@ -41,7 +40,7 @@ namespace FakeMG.Audio
         [BoxGroup("Override Settings/Output & Priority")]
         [Indent]
         [EnableIf(nameof(_overridePriority))]
-        [EnumToggleButtons]
+        // [EnumToggleButtons]
         private AudioConfigurationSO.PriorityLevel _priorityLevel = AudioConfigurationSO.PriorityLevel.Standard;
 
         [SerializeField]
@@ -143,7 +142,7 @@ namespace FakeMG.Audio
         [BoxGroup("Override Settings/Spatialization")]
         [Indent]
         [EnableIf(nameof(_overrideMinDistance))]
-        [MinValue(0f)]
+        [Min(0f)]
         [OnValueChanged(nameof(ValidateDistances))]
         private float _minDistance = 0.1f;
 
@@ -157,7 +156,7 @@ namespace FakeMG.Audio
         [BoxGroup("Override Settings/Spatialization")]
         [Indent]
         [EnableIf(nameof(_overrideMaxDistance))]
-        [MinValue(0.01f)]
+        [Min(0.01f)]
         [OnValueChanged(nameof(ValidateDistances))]
         private float _maxDistance = 50f;
 

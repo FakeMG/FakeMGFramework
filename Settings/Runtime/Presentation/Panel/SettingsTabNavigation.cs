@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FakeMG.Framework.UI.Tab;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,7 +15,7 @@ namespace FakeMG.Settings
     /// </remarks>
     public sealed class SettingsTabNavigation : MonoBehaviour
     {
-        [Required, SerializeField] private TabSystem _tabs;
+        [SerializeField, Required] private TabSystem _tabs;
 
         private readonly Dictionary<Selectable, ISettingRow> _rowOfSelectable = new();
         private readonly List<Selectable> _tabButtons = new();

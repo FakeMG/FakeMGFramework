@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using FakeMG.ActionMapManagement;
 using FakeMG.Framework;
 using FakeMG.InputHints;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,19 +13,19 @@ namespace FakeMG.KeyBinding
     {
         [Header("Actions")]
         [Tooltip("The project-wide actions that overrides are applied to.")]
-        [Required, SerializeField] private InputActionAsset _inputActions;
-        [Required, SerializeField] private KeyBindingCatalogSO _keyBindingCatalogSO;
+        [SerializeField, Required] private InputActionAsset _inputActions;
+        [SerializeField, Required] private KeyBindingCatalogSO _keyBindingCatalogSO;
         [Tooltip("Maps that are never live together may share keys; every other pair of maps may not.")]
-        [Required, SerializeField] private ActionMapConflictsPairsSO _actionMapConflictsPairsSO;
+        [SerializeField, Required] private ActionMapConflictsPairsSO _actionMapConflictsPairsSO;
 
         [Space]
         [Header("Devices")]
         [Tooltip("The first family is listed while the input hints draw a glyph set no family claims.")]
-        [Required, SerializeField] private List<BindingDeviceFamilySO> _bindingDeviceFamilySOs = new();
+        [SerializeField, Required] private List<BindingDeviceFamilySO> _bindingDeviceFamilySOs = new();
 
         [Space]
         [Header("Persistence")]
-        [Required, SerializeField] private KeyBindingOverridesSettingSO _keyBindingOverridesSettingSO;
+        [SerializeField, Required] private KeyBindingOverridesSettingSO _keyBindingOverridesSettingSO;
 
         public InputActionAsset InputActions => _inputActions;
         public KeyBindingCatalogSO KeyBindingCatalogSO => _keyBindingCatalogSO;

@@ -1,5 +1,5 @@
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Settings.Display
@@ -8,14 +8,14 @@ namespace FakeMG.Settings.Display
     public sealed class DisplaySettingsConfigSO : ScriptableObject
     {
         [Header("Screen")]
-        [Required, SerializeField] private WindowModeOptionSettingSO _windowModeSettingSO;
-        [Required, SerializeField] private ResolutionOptionSettingSO _resolutionSettingSO;
+        [SerializeField, Required] private WindowModeOptionSettingSO _windowModeSettingSO;
+        [SerializeField, Required] private ResolutionOptionSettingSO _resolutionSettingSO;
 
         [Space]
         [Header("Frame Pacing")]
-        [Required, SerializeField] private BoolSettingSO _vSyncSettingSO;
+        [SerializeField, Required] private BoolSettingSO _vSyncSettingSO;
         [Tooltip("Only takes effect while VSync is off.")]
-        [Required, SerializeField] private FrameRateOptionSettingSO _frameRateSettingSO;
+        [SerializeField, Required] private FrameRateOptionSettingSO _frameRateSettingSO;
 
         public WindowModeOptionSettingSO WindowModeSettingSO => _windowModeSettingSO;
         public ResolutionOptionSettingSO ResolutionSettingSO => _resolutionSettingSO;

@@ -1,4 +1,4 @@
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,8 +9,8 @@ namespace FakeMG.Framework.UI.Toggle
     public sealed class ToggleSwitchRectVisual : MonoBehaviour, IToggleSwitchVisual
     {
         [Tooltip("A Filled image is filled up to the handle; any other image is stretched to it.")]
-        [Required, SerializeField] private Image _fillImage;
-        [Required, SerializeField] private RectTransform _handleRect;
+        [SerializeField, Required] private Image _fillImage;
+        [SerializeField, Required] private RectTransform _handleRect;
 
         private DrivenRectTransformTracker _drivenAnchorsTracker;
 

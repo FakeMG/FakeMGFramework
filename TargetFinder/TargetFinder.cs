@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Framework.TargetFinder

@@ -10,7 +10,8 @@
         "UniTask",
         "UniTask.Addressables",
         "UniTask.DOTween",
-        "DOTween.Modules"
+        "DOTween.Modules",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

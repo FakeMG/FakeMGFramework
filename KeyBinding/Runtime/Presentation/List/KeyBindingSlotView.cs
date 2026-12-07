@@ -1,6 +1,6 @@
 using System;
 using FakeMG.InputHints;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -12,9 +12,9 @@ namespace FakeMG.KeyBinding
     {
         private static readonly InputGlyph UNBOUND_GLYPH = new(null, "—");
 
-        [Required, SerializeField] private Button _button;
-        [Required, SerializeField] private InputGlyphView _glyphView;
-        [Required, SerializeField] private KeyBindingSlotVisual _visual;
+        [SerializeField, Required] private Button _button;
+        [SerializeField, Required] private InputGlyphView _glyphView;
+        [SerializeField, Required] private KeyBindingSlotVisual _visual;
 
         private InputGlyph _keyGlyph = UNBOUND_GLYPH;
 

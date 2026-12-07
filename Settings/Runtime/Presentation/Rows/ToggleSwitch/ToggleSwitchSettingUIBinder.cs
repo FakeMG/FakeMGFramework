@@ -1,13 +1,13 @@
 using FakeMG.Framework.UI.Toggle;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Settings
 {
     public sealed class ToggleSwitchSettingUIBinder : SettingUIBinder
     {
-        [Required, SerializeField] private BoolSettingSO _toggleSettingSO;
-        [Required, SerializeField] private ToggleSwitch _toggleSwitch;
+        [SerializeField, Required] private BoolSettingSO _toggleSettingSO;
+        [SerializeField, Required] private ToggleSwitch _toggleSwitch;
 
         public override SettingDefinitionSO SettingSO => _toggleSettingSO;
 

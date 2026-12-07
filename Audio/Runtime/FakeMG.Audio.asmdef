@@ -8,7 +8,8 @@
         "FakeMG.SaveLoad",
         "VContainer",
         "DOTween.Modules",
-        "UniTask"
+        "UniTask",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

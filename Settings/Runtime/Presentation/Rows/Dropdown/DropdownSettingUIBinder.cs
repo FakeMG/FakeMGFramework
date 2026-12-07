@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Settings
@@ -8,8 +8,8 @@ namespace FakeMG.Settings
     /// <summary>Shows an option setting's labels in a dropdown and stores the chosen option's id.</summary>
     public sealed class DropdownSettingUIBinder : SettingUIBinder
     {
-        [Required, SerializeField] private OptionSettingSO _optionSettingSO;
-        [Required, SerializeField] private TMP_Dropdown _dropdown;
+        [SerializeField, Required] private OptionSettingSO _optionSettingSO;
+        [SerializeField, Required] private TMP_Dropdown _dropdown;
 
         private IReadOnlyList<SettingOption> _options;
 

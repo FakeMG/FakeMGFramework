@@ -1,4 +1,4 @@
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using TMPro;
 using UnityEngine;
 using VContainer;
@@ -8,7 +8,7 @@ namespace FakeMG.Settings
     /// <summary>Connects one setting to the selectable of its row: shows the stored value and stores the player's changes.</summary>
     public abstract class SettingUIBinder : MonoBehaviour
     {
-        [Required, SerializeField] private TMP_Text _labelText;
+        [SerializeField, Required] private TMP_Text _labelText;
 
         protected SettingsStateRepository Settings { get; private set; }
 

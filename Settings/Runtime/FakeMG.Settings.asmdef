@@ -12,7 +12,8 @@
         "FakeMG.InputHints",
         "Unity.InputSystem",
         "Unity.ugui",
-        "DOTween.Modules"
+        "DOTween.Modules",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

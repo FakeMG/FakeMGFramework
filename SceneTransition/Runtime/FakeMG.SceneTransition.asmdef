@@ -8,7 +8,8 @@
         "UniTask.DOTween",
         "UniTask.Addressables",
         "DOTween.Modules",
-        "FakeMG.Audio"
+        "FakeMG.Audio",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

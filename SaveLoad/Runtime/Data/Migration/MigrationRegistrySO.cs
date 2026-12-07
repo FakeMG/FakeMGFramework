@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.SaveLoad

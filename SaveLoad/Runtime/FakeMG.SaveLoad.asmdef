@@ -6,7 +6,8 @@
         "VContainer",
         "VContainer.Unity",
         "FakeMG.Framework",
-        "EasySave3"
+        "EasySave3",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

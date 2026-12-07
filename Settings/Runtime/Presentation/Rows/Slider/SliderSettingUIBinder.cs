@@ -1,6 +1,6 @@
 using FakeMG.Framework.ExtensionMethods;
 using TMPro;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,9 +11,9 @@ namespace FakeMG.Settings
     {
         private const string DEFAULT_VALUE_FORMAT = "0.##";
 
-        [Required, SerializeField] private SliderSettingSO _sliderSettingSO;
-        [Required, SerializeField] private Slider _slider;
-        [Required, SerializeField] private TMP_Text _valueText;
+        [SerializeField, Required] private SliderSettingSO _sliderSettingSO;
+        [SerializeField, Required] private Slider _slider;
+        [SerializeField, Required] private TMP_Text _valueText;
         [SerializeField] private float _uiMinValue;
         [SerializeField] private float _uiMaxValue = 1f;
         [SerializeField] private bool _useWholeNumbers;

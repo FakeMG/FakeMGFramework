@@ -1,4 +1,4 @@
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,8 +11,8 @@ namespace FakeMG.Framework.UI
     /// <remarks>Only for static content: a child added, removed or resized afterwards is not laid out again.</remarks>
     public sealed class OneTimeLayout : MonoBehaviour
     {
-        [Required, SerializeField] private RectTransform _layoutRoot;
-        [Required, SerializeField] private Behaviour[] _layoutComponents;
+        [SerializeField, Required] private RectTransform _layoutRoot;
+        [SerializeField, Required] private Behaviour[] _layoutComponents;
 
         #region Unity Lifecycle
 

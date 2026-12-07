@@ -1,5 +1,5 @@
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,40 +10,33 @@ namespace FakeMG.ActionMapManagement
     {
         [SerializeField] private InputActionAsset _inputActions;
         [SerializeField]
-        [ValidateInput(nameof(ValidateNamingPattern))]
-        [ValidateInput(nameof(ValidateActionMapExists))]
+        [ValidateInput(nameof(IsActionMapNameValid),
+            "The action map must exist in the Input Actions asset, and this asset must be named '<action map name>" + SUFFIX + "'.")]
         private string _actionMapName;
 
         public string ActionMapName => _actionMapName;
 
         private const string SUFFIX = " Action Map";
 
-        private bool ValidateActionMapExists(string value, ref string errorMessage)
+        private bool IsActionMapNameValid(string value)
+        {
+            return MatchesNamingPattern(value) && ActionMapExists(value);
+        }
+
+        private bool ActionMapExists(string value)
         {
             if (string.IsNullOrEmpty(value) || !_inputActions)
                 return true;
 
-            InputActionMap actionMap = _inputActions.FindActionMap(value);
-            if (actionMap == null)
-            {
-                errorMessage = $"Action map '{value}' does not exist in the Input Actions asset.";
-                return false;
-            }
-
-            return true;
+            return _inputActions.FindActionMap(value) != null;
         }
 
-        private bool ValidateNamingPattern(string value, ref string errorMessage)
+        private bool MatchesNamingPattern(string value)
         {
             if (string.IsNullOrEmpty(value))
                 return true;
 
-            string expectedAssetName = value + SUFFIX;
-            if (name == expectedAssetName)
-                return true;
-
-            errorMessage = $"Action map name and asset name don't match the pattern.\nAsset name should be '{value}{SUFFIX}'";
-            return false;
+            return name == value + SUFFIX;
         }
 
 #if UNITY_EDITOR

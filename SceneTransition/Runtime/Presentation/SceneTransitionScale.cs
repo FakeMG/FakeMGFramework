@@ -2,7 +2,7 @@ using System;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using FakeMG.Audio;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -30,8 +30,8 @@ namespace FakeMG.SceneTransition
         [SerializeField] private float _showScale = 1f;
         [SerializeField] private float _showRotation;
         [SerializeField] private EaseType _showEaseType = EaseType.Predefined;
-        [SerializeField, ShowIf(nameof(_showEaseType), EaseType.Predefined)] private Ease _showEase = Ease.Linear;
-        [SerializeField, ShowIf(nameof(_showEaseType), EaseType.CustomCurve)] private AnimationCurve _showEaseCurve;
+        [SerializeField, ShowIf(nameof(UsesPredefinedShowEase))] private Ease _showEase = Ease.Linear;
+        [SerializeField, ShowIf(nameof(UsesCustomShowEaseCurve))] private AnimationCurve _showEaseCurve;
 
         [Header("Hide Animation Settings")]
         [SerializeField] private float _hideDuration;
@@ -39,12 +39,17 @@ namespace FakeMG.SceneTransition
         [SerializeField] private float _hideScale;
         [SerializeField] private float _hideRotation;
         [SerializeField] private EaseType _hideEaseType = EaseType.Predefined;
-        [SerializeField, ShowIf(nameof(_hideEaseType), EaseType.Predefined)] private Ease _hideEase = Ease.Linear;
-        [SerializeField, ShowIf(nameof(_hideEaseType), EaseType.CustomCurve)] private AnimationCurve _hideEaseCurve;
+        [SerializeField, ShowIf(nameof(UsesPredefinedHideEase))] private Ease _hideEase = Ease.Linear;
+        [SerializeField, ShowIf(nameof(UsesCustomHideEaseCurve))] private AnimationCurve _hideEaseCurve;
 
         [Header("Fade Settings")]
         [SerializeField] private float _colorFadeDuration = 0.5f;
         [SerializeField] private float _transitionScreenFadeDuration = 0.25f;
+
+        private bool UsesPredefinedShowEase => _showEaseType == EaseType.Predefined;
+        private bool UsesCustomShowEaseCurve => _showEaseType == EaseType.CustomCurve;
+        private bool UsesPredefinedHideEase => _hideEaseType == EaseType.Predefined;
+        private bool UsesCustomHideEaseCurve => _hideEaseType == EaseType.CustomCurve;
 
         public event Action OnShowAnimationStart;
         public event Action OnShowAnimationComplete;

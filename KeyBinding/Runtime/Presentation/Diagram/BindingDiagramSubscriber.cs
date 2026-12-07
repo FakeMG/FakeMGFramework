@@ -1,5 +1,5 @@
 using FakeMG.Settings;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.KeyBinding
@@ -12,9 +12,9 @@ namespace FakeMG.KeyBinding
     /// </remarks>
     public sealed class BindingDiagramSubscriber : MonoBehaviour
     {
-        [Required, SerializeField] private SettingFocusTracker _focusTracker;
-        [Required, SerializeField] private KeyBindingListView _list;
-        [Required, SerializeField] private BindingDiagramView _diagram;
+        [SerializeField, Required] private SettingFocusTracker _focusTracker;
+        [SerializeField, Required] private KeyBindingListView _list;
+        [SerializeField, Required] private BindingDiagramView _diagram;
 
         #region Unity Lifecycle
 

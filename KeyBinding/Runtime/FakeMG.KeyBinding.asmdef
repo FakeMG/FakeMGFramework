@@ -13,7 +13,8 @@
         "Unity.ugui",
         "VContainer",
         "UniTask",
-        "DOTween.Modules"
+        "DOTween.Modules",
+        "Alchemy"
     ],
     "autoReferenced": true
 }

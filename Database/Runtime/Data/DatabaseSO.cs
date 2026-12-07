@@ -1,13 +1,15 @@
+using System;
 using System.Collections.Generic;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
+using Alchemy.Serialization;
 using UnityEngine;
 
 namespace FakeMG.Framework.Database
 {
-    public abstract class DatabaseSO<T> : SerializedScriptableObject where T : IdentitySO
+    [AlchemySerialize]
+    public abstract partial class DatabaseSO<T> : ScriptableObject where T : IdentitySO
     {
-        [DictionaryDrawerSettings(KeyLabel = "ID", ValueLabel = "Asset Reference")]
-        [SerializeField, ReadOnly] protected Dictionary<string, T> _items = new();
+        [AlchemySerializeField, NonSerialized, ReadOnly] protected Dictionary<string, T> _items = new();
 
         public T GetAssetByID(string id)
         {

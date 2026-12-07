@@ -1,4 +1,4 @@
-﻿using Sirenix.OdinInspector;
+﻿using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Framework.TargetFinder
@@ -7,7 +7,7 @@ namespace FakeMG.Framework.TargetFinder
     {
         [Title("Target Layer Finder")]
         [SerializeField] private LayerMask _targetLayerMask;
-        [MinValue(1)]
+        [Min(1)]
         [SerializeField] private int _maxTargets = 10;
         [SerializeField] private bool _findClosestTarget = true;
 

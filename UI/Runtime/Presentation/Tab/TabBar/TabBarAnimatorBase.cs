@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using FakeMG.Framework.UI.Tab.TabButton;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -16,7 +16,7 @@ namespace FakeMG.Framework.UI.Tab
         public abstract void AnimateSelectionChange(int previousTabIndex, int selectedTabIndex);
 
 #if UNITY_EDITOR
-        [Button("Gather Child Tab Buttons")]
+        [Button]
         public void GatherChildTabButtons()
         {
             if (!TabButtonGatherer.TryGetChildTabButtons(this, out List<TabButtonBase> tabButtons))

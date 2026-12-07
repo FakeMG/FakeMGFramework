@@ -8,7 +8,7 @@ using FakeMG.Framework.UI;
 using FakeMG.Inventory;
 using FakeMG.Numbers;
 using FakeMG.Shop.Config;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.AddressableAssets;

@@ -1,5 +1,5 @@
 using System;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -9,9 +9,9 @@ namespace FakeMG.Settings
     /// <remarks>Polls the selection, as uGUI raises no event when it changes.</remarks>
     public sealed class SettingFocusTracker : MonoBehaviour
     {
-        [Required, SerializeField] private SettingDetailsView _details;
+        [SerializeField, Required] private SettingDetailsView _details;
         [Tooltip("Knows which row each selectable of the shown page belongs to.")]
-        [Required, SerializeField] private SettingsTabNavigation _navigation;
+        [SerializeField, Required] private SettingsTabNavigation _navigation;
 
         private ISettingRow _focusedRow;
 

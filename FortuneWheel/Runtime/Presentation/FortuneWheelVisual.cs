@@ -6,7 +6,7 @@ using FakeMG.Audio;
 using FakeMG.Framework;
 using FakeMG.Framework.Gacha;
 using FakeMG.Framework.UI;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 #if UNITY_6000_3_OR_NEWER
@@ -16,7 +16,7 @@ namespace FakeMG.ActionMapManagement
     public class ActionMapConflictsPairsSO : ScriptableObject
     {
         [SerializeField]
-        [ValidateInput(nameof(ValidateNoDuplicates), "Duplicate conflict pairs detected! Click 'Remove Duplicate Pairs' button to clean up.", InfoMessageType.Warning)]
+        [ValidateInput(nameof(ValidateNoDuplicates), "Duplicate conflict pairs detected! Click 'Remove Duplicate Pairs' button to clean up.")]
         private List<ConflictPair> _conflictPairs = new();
 
         public IReadOnlyList<ConflictPair> ConflictPairs => _conflictPairs;
@@ -52,7 +52,7 @@ namespace FakeMG.ActionMapManagement
 
 #if UNITY_EDITOR
         [Button]
-        [PropertyOrder(-1)]
+        [Order(-1)]
         private void RemoveDuplicatePairs()
         {
             HashSet<(ObjectID, ObjectID)> seen = new();
@@ -130,9 +130,9 @@ namespace FakeMG.ActionMapManagement
         [Required("Action Map B is required")]
         public ActionMapSO ActionMapB;
 
-        private bool ValidateDifferentMaps()
+        private bool ValidateDifferentMaps(ActionMapSO actionMapA)
         {
-            return !ActionMapA || !ActionMapB || ActionMapA != ActionMapB;
+            return !actionMapA || !ActionMapB || actionMapA != ActionMapB;
         }
     }
 }

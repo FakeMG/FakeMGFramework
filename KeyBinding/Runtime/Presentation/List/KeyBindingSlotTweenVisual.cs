@@ -1,5 +1,5 @@
 using DG.Tweening;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,8 +10,8 @@ namespace FakeMG.KeyBinding
     public sealed class KeyBindingSlotTweenVisual : KeyBindingSlotVisual
     {
         [Header("References")]
-        [Required, SerializeField] private Image _background;
-        [Required, SerializeField] private CanvasGroup _glyphCanvasGroup;
+        [SerializeField, Required] private Image _background;
+        [SerializeField, Required] private CanvasGroup _glyphCanvasGroup;
 
         [Space]
         [Header("Colors")]

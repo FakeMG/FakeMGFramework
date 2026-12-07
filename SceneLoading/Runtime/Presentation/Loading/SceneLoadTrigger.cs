@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using VContainer;
 
@@ -10,8 +10,8 @@ namespace FakeMG.SceneLoading
 {
     public sealed class SceneLoadTrigger : MonoBehaviour
     {
-        [Required, SerializeField] private AssetReferenceScene _sceneToLoad;
-        [Required, SerializeField] private SceneLoader _sceneLoader;
+        [SerializeField, Required] private AssetReferenceScene _sceneToLoad;
+        [SerializeField, Required] private SceneLoader _sceneLoader;
         [SerializeField] private bool _shouldLoadOnStart;
         [SerializeField] private bool _shouldSetActiveAfterLoad = true;
 

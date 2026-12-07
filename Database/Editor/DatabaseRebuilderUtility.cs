@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
-using Sirenix.OdinInspector;
 using UnityEditor;
 using UnityEngine;
 
@@ -23,7 +22,7 @@ namespace FakeMG.Framework.Database.Editor
                 return;
             }
 
-            var databaseGuids = AssetDatabase.FindAssets($"t:{nameof(SerializedScriptableObject)}");
+            var databaseGuids = AssetDatabase.FindAssets($"t:{nameof(ScriptableObject)}");
             var rebuiltCount = 0;
             var skippedCount = 0;
             var errorCount = 0;

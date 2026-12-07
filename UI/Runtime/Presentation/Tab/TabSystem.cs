@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using FakeMG.Framework.UI.Tab.TabButton;
 using FakeMG.Framework.UI.Tab.TabContentTransition;
 using UnityEngine;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 
 #if UNITY_EDITOR
 using UnityEditor;
@@ -16,7 +16,7 @@ namespace FakeMG.Framework.UI.Tab
         [SerializeField] protected List<TabData> _tabs = new();
         [SerializeField] protected int _defaultActiveTabIndex;
         [SerializeField] protected TabTransitionBase _transition;
-        [InfoBox("The Tab Bar Animator is an optional component that can be used to animate a tab bar when the selected tab changes. If not assigned, only the tab content and tab buttons will update on selection change.", InfoMessageType.Info)]
+        [HelpBox("The Tab Bar Animator is an optional component that can be used to animate a tab bar when the selected tab changes. If not assigned, only the tab content and tab buttons will update on selection change.", UnityEngine.UIElements.HelpBoxMessageType.Info)]
         [SerializeField] protected TabBarAnimatorBase _tabBarAnimator;
 
         private readonly List<Action> _onTabSelectedEvents = new();
@@ -144,7 +144,7 @@ namespace FakeMG.Framework.UI.Tab
         }
 
 #if UNITY_EDITOR
-        [Button("Gather Child Tab Buttons")]
+        [Button]
         [ContextMenu("Gather Child Tab Buttons")]
         public void GatherChildTabButtons()
         {

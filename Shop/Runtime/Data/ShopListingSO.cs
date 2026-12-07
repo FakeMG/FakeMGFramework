@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using FakeMG.Framework;
 using FakeMG.Inventory;
 using FakeMG.Shop.RuntimeData;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Shop.Config

@@ -1,3 +1,4 @@
+using Alchemy.Inspector;
 using System;
 using UnityEngine;
 
@@ -7,7 +8,7 @@ namespace FakeMG.TimeCycle
     public sealed class CyclePeriodDefinition
     {
         [Tooltip("Shared period identity, also referenced by outputs and UI styles.")]
-        [SerializeField, Sirenix.OdinInspector.Required] private CyclePeriodSO _periodSO;
+        [SerializeField, Required] private CyclePeriodSO _periodSO;
         [SerializeField, CycleProgress] private double _startProgress01;
 
         public CyclePeriodSO PeriodSO => _periodSO;

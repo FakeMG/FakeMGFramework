@@ -1,6 +1,6 @@
 using FakeMG.Framework.UI.Tab;
 using FakeMG.InputHints;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using VContainer;
 
@@ -9,8 +9,8 @@ namespace FakeMG.Settings
     /// <summary>Relinks navigation when another tab is shown, or when the active device changes which rows a page shows.</summary>
     public sealed class SettingsTabNavigationSubscriber : MonoBehaviour
     {
-        [Required, SerializeField] private TabSystem _tabs;
-        [Required, SerializeField] private SettingsTabNavigation _navigation;
+        [SerializeField, Required] private TabSystem _tabs;
+        [SerializeField, Required] private SettingsTabNavigation _navigation;
 
         private ActiveGlyphSetTracker _glyphSetTracker;
 

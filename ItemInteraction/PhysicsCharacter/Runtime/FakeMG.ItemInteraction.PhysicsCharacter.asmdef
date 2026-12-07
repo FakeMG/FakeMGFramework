@@ -5,7 +5,8 @@
         "FakeMG.Framework",
         "FakeMG.ItemInteraction",
         "PhysicsCharacterController.Runtime",
-        "Kybernetik.Animancer"
+        "Kybernetik.Animancer",
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using FakeMG.Settings;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,10 +9,10 @@ namespace FakeMG.KeyBinding
 {
     public sealed class KeyBindingRowView : MonoBehaviour, ISettingRow
     {
-        [Required, SerializeField] private TMP_Text _actionLabel;
-        [Required, SerializeField] private KeyBindingSlotView _primarySlotView;
-        [Required, SerializeField] private KeyBindingSlotView _secondarySlotView;
-        [Required, SerializeField] private SettingRowHighlight _highlight;
+        [SerializeField, Required] private TMP_Text _actionLabel;
+        [SerializeField, Required] private KeyBindingSlotView _primarySlotView;
+        [SerializeField, Required] private KeyBindingSlotView _secondarySlotView;
+        [SerializeField, Required] private SettingRowHighlight _highlight;
 
         private Selectable[] _selectables;
 

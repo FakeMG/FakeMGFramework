@@ -1,5 +1,5 @@
 using FakeMG.Framework;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 
 namespace FakeMG.Audio
@@ -26,10 +26,10 @@ namespace FakeMG.Audio
         [Header("Spatialization")]
         [Range(0f, 1f)] public float SpatialBlend = 1f;
         public AudioRolloffMode RollOffMode = AudioRolloffMode.Logarithmic;
-        [MinValue(0f)]
+        [Min(0f)]
         [OnValueChanged(nameof(ValidateDistances))]
         public float MinDistance = 0.1f;
-        [MinValue(0.01f)]
+        [Min(0.01f)]
         [OnValueChanged(nameof(ValidateDistances))]
         public float MaxDistance = 50f;
         [Range(0, 360)] public int Spread;

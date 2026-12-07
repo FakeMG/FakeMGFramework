@@ -1,7 +1,7 @@
 using FakeMG.Framework.UI;
 using FakeMG.InputContexts;
 using FakeMG.InputHints;
-using Sirenix.OdinInspector;
+using Alchemy.Inspector;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -14,17 +14,17 @@ namespace FakeMG.KeyBinding
     public sealed class KeyBindingListSubscriber : MonoBehaviour
     {
         [Header("Views")]
-        [Required, SerializeField] private KeyBindingListView _list;
-        [Required, SerializeField] private Button _resetButton;
-        [Required, SerializeField] private TransientStatusLabel _status;
+        [SerializeField, Required] private KeyBindingListView _list;
+        [SerializeField, Required] private Button _resetButton;
+        [SerializeField, Required] private TransientStatusLabel _status;
 
         [Space]
         [Header("Input")]
         [Tooltip("The Controls page's own context, so Reset is offered only while the page is shown.")]
-        [Required, SerializeField] private InputContext _controlsContext;
-        [Required, SerializeField] private InputActionReference _resetActionReference;
+        [SerializeField, Required] private InputContext _controlsContext;
+        [SerializeField, Required] private InputActionReference _resetActionReference;
         [Tooltip("Resets the selected binding only; a right click on a binding does the same.")]
-        [Required, SerializeField] private InputActionReference _resetSelectedActionReference;
+        [SerializeField, Required] private InputActionReference _resetSelectedActionReference;
 
         private KeyBindingConfigSO _configSO;
         private KeyBindingService _keyBindings;
