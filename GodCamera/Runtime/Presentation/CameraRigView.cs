@@ -27,6 +27,11 @@ namespace FakeMG.GodCamera
             ApplyProjectionSettings(_cameraProfileSO.DefaultOrthographicSizeMeters);
         }
 
+        private void OnDisable()
+        {
+            CameraDitherFadeGlobals.DisableFades();
+        }
+
         #endregion
 
         #region Public Methods
@@ -55,6 +60,7 @@ namespace FakeMG.GodCamera
 
             _cinemachineCamera.transform.SetPositionAndRotation(cameraPositionMeters, cameraRotation);
             ApplyProjectionSettings(cameraRigState.OrthographicSizeMeters);
+            PublishFadeSettings(cameraRigState, cameraPositionMeters, cameraRotation);
         }
 
         public Vector2 GetScreenCenterPixels()
@@ -143,6 +149,17 @@ namespace FakeMG.GodCamera
 
             _gameplayCamera.nearClipPlane = _cameraProfileSO.NearClipPlaneMeters;
             _gameplayCamera.farClipPlane = _cameraProfileSO.FarClipPlaneMeters;
+        }
+
+        private void PublishFadeSettings(CameraRigState cameraRigState, Vector3 cameraPositionMeters, Quaternion cameraRotation)
+        {
+            Plane nearFadePlane = _visibleAreaCalculator.CalculateNearFadePlane(
+                cameraPositionMeters,
+                cameraRotation,
+                _cameraProfileSO,
+                _cameraProfileSO.GetZoomMeters(cameraRigState),
+                Aspect);
+            CameraDitherFadeGlobals.PublishFadeSettings(nearFadePlane, cameraRigState.FocusPositionMeters, _cameraProfileSO);
         }
 
         private bool TryProjectPerspectiveScreenPointToGround(

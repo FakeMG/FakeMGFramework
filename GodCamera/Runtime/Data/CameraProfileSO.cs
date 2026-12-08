@@ -24,7 +24,7 @@ namespace FakeMG.GodCamera
         [Min(0.01f)]
         // [SuffixLabel("m", overlay: true)]
         [Tooltip("Distance between the camera and focus point in orthographic mode. This changes perspective depth without changing visible size.")]
-        private float _cameraDistanceMeters = 12f;
+        private float _cameraDistanceMeters = 18f;
 
         [FoldoutGroup("Projection/Orthographic")]
         [SerializeField]
@@ -103,6 +103,53 @@ namespace FakeMG.GodCamera
         [Tooltip("Farthest distance rendered by the gameplay and Cinemachine cameras.")]
         private float _farClipPlaneMeters = 100f;
 
+        [FoldoutGroup("Projection/Near Fade")]
+        [SerializeField]
+        [Min(0f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Height above the ground at the bottom screen edge of the camera-facing fade plane. Objects using a camera dither fade material dissolve as they reach in front of it. Lower values fade more. In orthographic mode keep Camera Distance at least near clip + maximum size / tan(pitch) + this height × sin(pitch); otherwise the plane is held at the near clip plane when zoomed out and fades less there.")]
+        private float _nearFadeHeightMeters = 8f;
+
+        [FoldoutGroup("Projection/Near Fade")]
+        [SerializeField]
+        [Min(0f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Distance behind the fade plane over which an object goes from opaque to gone. 0 disables the fade.")]
+        private float _nearFadeBandMeters = 0.3f;
+
+        [FoldoutGroup("Projection/Cutaway")]
+        [SerializeField]
+        [Tooltip("Objects using a camera dither fade material dissolve while they stand between the camera and a cutaway area near the camera's focus point. The game publishes the areas, such as its playable ground.")]
+        private bool _isCutawayEnabled = true;
+
+        [FoldoutGroup("Projection/Cutaway")]
+        [SerializeField]
+        [Min(0f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Objects whose top is lower than this are never cut away, so ground cover such as grass stays.")]
+        private float _cutawayMinimumHeightMeters = 2.5f;
+
+        [FoldoutGroup("Projection/Cutaway")]
+        [SerializeField]
+        [Min(0f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("How much ground of a cutaway area an object must hide, both along and across the view, to be cut away. Keeps trees that only hide a thin strip, such as one beside a side edge whose canopy pokes over it. Avoid values near the width of common trees: those would flip between cut and kept by their random scale.")]
+        private float _cutawayMinimumHiddenSizeMeters = 0.75f;
+
+        [FoldoutGroup("Projection/Cutaway")]
+        [SerializeField]
+        [Min(0f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Objects hiding ground within this distance of the camera's focus point, measured on the ground along the view, are gone. Distance across the view is ignored so a whole row fades together. A focus outside the cutaway area counts from the nearest point inside it. Measured in meters, so the same objects fade at every zoom.")]
+        private float _cutawayFocusRadiusMeters = 1.5f;
+
+        [FoldoutGroup("Projection/Cutaway")]
+        [SerializeField]
+        [Min(0f)]
+        // [SuffixLabel("m", overlay: true)]
+        [Tooltip("Distance past the focus radius over which an object goes from gone back to opaque, so the forest dissolves as the camera pans toward it.")]
+        private float _cutawayFocusFadeMeters = 2.5f;
+
         [Title("Pan")]
         [SerializeField]
         [Min(0f)]
@@ -180,6 +227,13 @@ namespace FakeMG.GodCamera
         public float FieldOfViewDegrees => _fieldOfViewDegrees;
         public float NearClipPlaneMeters => _nearClipPlaneMeters;
         public float FarClipPlaneMeters => _farClipPlaneMeters;
+        public float NearFadeHeightMeters => _nearFadeHeightMeters;
+        public float NearFadeBandMeters => _nearFadeBandMeters;
+        public bool IsCutawayEnabled => _isCutawayEnabled;
+        public float CutawayMinimumHeightMeters => _cutawayMinimumHeightMeters;
+        public float CutawayMinimumHiddenSizeMeters => _cutawayMinimumHiddenSizeMeters;
+        public float CutawayFocusRadiusMeters => _cutawayFocusRadiusMeters;
+        public float CutawayFocusFadeMeters => _cutawayFocusFadeMeters;
         public float PanSpeedMetersPerSecond => _panSpeedMetersPerSecond;
         public float PanSmoothingSeconds => _panSmoothingSeconds;
         public float DragPanSmoothingSeconds => _dragPanSmoothingSeconds;

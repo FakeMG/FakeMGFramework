@@ -163,6 +163,38 @@ namespace FakeMG.GodCamera
                 out groundBoundsMeters);
         }
 
+        /// <summary>
+        /// A camera-facing plane that passes the profile's near fade height above the ground at the bottom screen edge.
+        /// Anchoring it to the visible ground keeps the same objects fading at every zoom; it never comes closer than the
+        /// near clip plane, so whatever it fades is gone before the camera can slice it.
+        /// </summary>
+        public Plane CalculateNearFadePlane(
+            Vector3 cameraPositionMeters,
+            Quaternion cameraRotation,
+            CameraProfileSO profile,
+            float zoomMeters,
+            float aspect)
+        {
+            Vector3 forward = cameraRotation * Vector3.forward;
+            Ray bottomEdgeRay = profile.ProjectionType == CameraProjectionType.Perspective
+                ? CreatePerspectiveViewportRay(
+                    cameraPositionMeters,
+                    cameraRotation,
+                    new Vector2(0.5f, 0f),
+                    profile.FieldOfViewDegrees,
+                    aspect)
+                : new Ray(cameraPositionMeters - cameraRotation * Vector3.up * zoomMeters, forward);
+
+            float fadePlaneDepthMeters = profile.NearClipPlaneMeters;
+            if (_groundPlane.Raycast(bottomEdgeRay, out float groundDistanceMeters))
+            {
+                Vector3 fadeReferenceMeters = bottomEdgeRay.GetPoint(groundDistanceMeters) + Vector3.up * profile.NearFadeHeightMeters;
+                fadePlaneDepthMeters = Mathf.Max(Vector3.Dot(fadeReferenceMeters - cameraPositionMeters, forward), fadePlaneDepthMeters);
+            }
+
+            return new Plane(forward, cameraPositionMeters + forward * fadePlaneDepthMeters);
+        }
+
         public void GetCameraPose(
             Vector3 focusPositionMeters,
             float yawDegrees,
