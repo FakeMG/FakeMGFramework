@@ -18,7 +18,7 @@ namespace FakeMG.Inventory.Hud
 
         #region Public Methods
 
-        public void Inform(IdentitySO itemSo, GameNumber newBalance)
+        public void Inform(IdentitySO itemSo, GameNumber newBalance, bool shouldAnimate = true)
         {
             if (!_counterRegistry.TryGetCounters(itemSo, out IReadOnlyList<ItemCounterView> counters))
             {
@@ -33,7 +33,14 @@ namespace FakeMG.Inventory.Hud
                     continue;
                 }
 
-                counter.AnimateDisplayedCountToAsync(newBalance).Forget();
+                if (shouldAnimate)
+                {
+                    counter.AnimateDisplayedCountToAsync(newBalance).Forget();
+                }
+                else
+                {
+                    counter.SetCountImmediately(newBalance);
+                }
             }
         }
 

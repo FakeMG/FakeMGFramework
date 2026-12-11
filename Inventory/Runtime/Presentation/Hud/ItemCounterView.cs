@@ -37,6 +37,7 @@ namespace FakeMG.Inventory.Hud
 
         public async UniTask InitializeAsync(IInventoryBalanceRepository inventoryRepository)
         {
+            _countAnimator.Stop();
             GameNumber currentCount = inventoryRepository.GetBalance(_identitySO);
             _displayedCount = currentCount;
 
@@ -61,6 +62,7 @@ namespace FakeMG.Inventory.Hud
 
         public void SetCountImmediately(GameNumber count)
         {
+            _countAnimator.Stop();
             _displayedCount = count;
             _itemIconUiUpdater.UpdateCount(count);
         }

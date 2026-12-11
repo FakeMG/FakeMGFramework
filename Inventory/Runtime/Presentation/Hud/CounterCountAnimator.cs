@@ -28,6 +28,8 @@ namespace FakeMG.Inventory.Hud
 
         #region Public Methods
 
+        public void Stop() => KillActiveTween();
+
         // The rolling number tween runs over a double for smooth motion; the exact GameNumber
         // target is applied on completion so arbitrary-magnitude counts stay precise.
         public UniTask AnimateAsync(GameNumber fromCount, GameNumber targetCount, Action<GameNumber> applyCount)
@@ -53,14 +55,12 @@ namespace FakeMG.Inventory.Hud
                 .SetEase(Ease.OutQuad)
                 .SetUpdate(true)
                 .SetLink(gameObject)
-                .OnComplete(() =>
-                {
-                    applyCount?.Invoke(targetCount);
-                    ClearActiveTweenReference();
-                })
-                .OnKill(ClearActiveTweenReference);
+                .SetRecyclable(false)
+                .OnComplete(ApplyTargetCount);
 
             return _activeCountTween.ToUniTask(cancellationToken: this.GetCancellationTokenOnDestroy());
+
+            void ApplyTargetCount() => applyCount?.Invoke(targetCount);
         }
 
         #endregion
@@ -69,17 +69,12 @@ namespace FakeMG.Inventory.Hud
 
         private void KillActiveTween()
         {
-            if (_activeCountTween != null && _activeCountTween.IsActive())
+            Tween tween = _activeCountTween;
+            _activeCountTween = null;
+            if (tween != null && tween.IsActive())
             {
-                _activeCountTween.Kill();
+                tween.Kill();
             }
-
-            _activeCountTween = null;
-        }
-
-        private void ClearActiveTweenReference()
-        {
-            _activeCountTween = null;
         }
 
         #endregion
