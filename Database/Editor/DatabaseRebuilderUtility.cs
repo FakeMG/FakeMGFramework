@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,20 +10,17 @@ namespace FakeMG.Framework.Database.Editor
     public static class DatabaseRebuilderUtility
     {
         private const string ASSET_SEARCH_FILTER_FORMAT = "t:{0}";
-        private const string ASSETS_FOLDER = "Assets/_Project";
+        private const string TESTS_FOLDER_NAME = "Tests";
 
-        [MenuItem(FakeMGEditorMenus.REBUILD_ALL_DATABASES)]
-        public static void RebuildAllDatabases()
+        public const string ASSETS_FOLDER = "Assets/_Project";
+
+        /// <summary>
+        /// Rebuilds every database in the project without opening a dialog, so code and editor automation can call it; the menu
+        /// item wraps it with a confirmation and a summary dialog.
+        /// </summary>
+        /// <returns>The rebuild summary, which is also logged.</returns>
+        public static string RebuildAllDatabases()
         {
-            if (!EditorUtility.DisplayDialog(
-                    "Rebuild All Databases",
-                    "This will rebuild all AssetDatabaseSO instances in the project. Continue?",
-                    "Rebuild",
-                    "Cancel"))
-            {
-                return;
-            }
-
             var databaseGuids = AssetDatabase.FindAssets($"t:{nameof(ScriptableObject)}");
             var rebuiltCount = 0;
             var skippedCount = 0;
@@ -85,8 +84,8 @@ namespace FakeMG.Framework.Database.Editor
                 summary += $"\n\nRebuilt Databases:\n- {string.Join("\n- ", rebuiltDatabases)}";
             }
 
-            EditorUtility.DisplayDialog("Rebuild Complete", summary, "OK");
             Echo.Log($"{summary}");
+            return summary;
         }
 
         public static void BuildDatabase<TAsset, TDatabase>(TDatabase database, Dictionary<string, TAsset> items)
@@ -102,6 +101,8 @@ namespace FakeMG.Framework.Database.Editor
             foreach (var guid in assetGuids)
             {
                 var assetPath = AssetDatabase.GUIDToAssetPath(guid);
+                if (IsTestAsset(assetPath)) continue;
+
                 var asset = AssetDatabase.LoadAssetAtPath<TAsset>(assetPath);
                 if (!asset) continue;
 
@@ -119,6 +120,34 @@ namespace FakeMG.Framework.Database.Editor
             AssetDatabase.SaveAssets();
 
             Echo.Log($"{database.GetType().Name} built with {items.Count} items.");
+        }
+
+        /// <summary>
+        /// Test fixtures live in a feature's Tests folder. A database rebuilt with them would ship test content to players and
+        /// pull the fixtures into its bundle.
+        /// </summary>
+        public static bool IsTestAsset(string assetPath)
+        {
+            string folderPath = Path.GetDirectoryName(assetPath)?.Replace('\\', '/') ?? string.Empty;
+            return folderPath.Split('/').Contains(TESTS_FOLDER_NAME);
+        }
+
+        // Opens two modal dialogs (confirm, then the summary). A modal dialog freezes the whole editor, MCP tool calls
+        // included, until someone clicks it, so code and editor automation call RebuildAllDatabases instead.
+        [MenuItem(FakeMGEditorMenus.REBUILD_ALL_DATABASES)]
+        private static void ConfirmAndRebuildAllDatabases()
+        {
+            if (!EditorUtility.DisplayDialog(
+                    "Rebuild All Databases",
+                    "This will rebuild all AssetDatabaseSO instances in the project. Continue?",
+                    "Rebuild",
+                    "Cancel"))
+            {
+                return;
+            }
+
+            string summary = RebuildAllDatabases();
+            EditorUtility.DisplayDialog("Rebuild Complete", summary, "OK");
         }
 
         private static bool IsAssetDatabase(System.Type type)
