@@ -51,6 +51,8 @@ namespace FakeMG.Framework.Editor
 
             if (string.IsNullOrEmpty(keystorePassword) || string.IsNullOrEmpty(keyaliasPassword))
             {
+                // Modal, even when the build was started from code: it freezes the editor, MCP tool calls included, until someone
+                // clicks it. Automation must not start an Android release build until both passwords are set.
                 EditorUtility.DisplayDialog(
                     "Keystore Password Missing",
                     "Please set both the Keystore and Key Alias passwords in " +

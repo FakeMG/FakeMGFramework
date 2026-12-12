@@ -67,12 +67,25 @@ namespace FakeMG.Outline.Editor
             return bakedMesh;
         }
 
+        /// <summary>
+        /// Bakes the outline mesh and saves it at <paramref name="destinationPath"/> without opening a save panel, so code and
+        /// editor automation can call it; the Assets menu item asks for the path first.
+        /// </summary>
+        public static Mesh CreateOutlineMeshAsset(Mesh sourceMesh, string destinationPath)
+        {
+            Mesh bakedMesh = CreateMeshWithSmoothOutlineNormals(sourceMesh);
+            AssetDatabase.CreateAsset(bakedMesh, destinationPath);
+            return bakedMesh;
+        }
+
         [MenuItem("Assets/FakeMG/Outline/Create Mesh With Smooth Outline Normals", true)]
         public static bool CanCreateOutlineMesh()
         {
             return Selection.activeObject is Mesh;
         }
 
+        // Opens a modal save panel. A modal panel freezes the whole editor, MCP tool calls included, until someone answers it,
+        // so code and editor automation call CreateOutlineMeshAsset(Mesh, string) instead.
         [MenuItem("Assets/FakeMG/Outline/Create Mesh With Smooth Outline Normals")]
         public static void CreateOutlineMeshAsset()
         {
@@ -88,9 +101,7 @@ namespace FakeMG.Outline.Editor
 
             try
             {
-                Mesh bakedMesh = CreateMeshWithSmoothOutlineNormals(sourceMesh);
-                AssetDatabase.CreateAsset(bakedMesh, destinationPath);
-                Selection.activeObject = bakedMesh;
+                Selection.activeObject = CreateOutlineMeshAsset(sourceMesh, destinationPath);
             }
             catch (Exception exception)
             {

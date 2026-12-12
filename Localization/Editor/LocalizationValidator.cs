@@ -11,18 +11,36 @@ namespace FakeMG.Localization.Editor
     public class LocalizationValidator : IPreprocessBuildWithReport
     {
         public int callbackOrder => 0;
+
+        // Builds also run from code, so this stays dialog-free and reports through the Console only.
         public void OnPreprocessBuild(BuildReport report) => ValidateAllKeys(true);
 
+        // Opens a modal dialog when keys are missing. A modal dialog freezes the whole editor, MCP tool calls included, until
+        // someone clicks it, so code and editor automation call ValidateAllKeys instead.
         [MenuItem(FakeMGEditorMenus.LOCALIZATION_VALIDATE_ALL_KEYS)]
-        public static void ValidateAllKeysManual() => ValidateAllKeys(false);
+        public static void ValidateAllKeysManual()
+        {
+            int missingKeyCount = ValidateAllKeys(false);
+            if (missingKeyCount > 0)
+            {
+                EditorUtility.DisplayDialog("Localization Errors",
+                    $"{missingKeyCount} missing keys found! Check the Console for details.", "OK");
+            }
+        }
 
-        public static void ValidateAllKeys(bool silentOnSuccess)
+        /// <summary>
+        /// Checks every [LocKey] field without opening a dialog, so code, builds and editor automation can call it. Each missing
+        /// key is logged as an error with its asset.
+        /// </summary>
+        /// <returns>The number of missing keys.</returns>
+        public static int ValidateAllKeys(bool silentOnSuccess)
         {
             var locType = LocKeysResolver.FindLocType();
             if (locType == null)
             {
+                // Nothing could be checked; the error above, not the count, is what the caller needs to see.
                 Echo.Error("Generated Loc class not found. Run Localization Sync first.");
-                return;
+                return 0;
             }
 
             var validKeys = LocKeysResolver.GetKeyFields()
@@ -34,7 +52,7 @@ namespace FakeMG.Localization.Editor
             {
                 if (!silentOnSuccess)
                     Echo.Log("<color=green> No [LocKey] fields found. Nothing to validate.</color>");
-                return;
+                return 0;
             }
 
             int errorCount = 0;
@@ -68,13 +86,14 @@ namespace FakeMG.Localization.Editor
 
             if (errorCount > 0)
             {
-                EditorUtility.DisplayDialog("Localization Errors",
-                    $"{errorCount} missing keys found! Check the Console for details.", "OK");
+                Echo.Error($"{errorCount} missing localization keys found. Each one is logged above with its asset.");
             }
             else if (!silentOnSuccess)
             {
                 Echo.Log("<color=green> All keys validated successfully!</color>");
             }
+
+            return errorCount;
         }
 
         private static Dictionary<System.Type, List<string>> BuildLocKeyFieldCache()
