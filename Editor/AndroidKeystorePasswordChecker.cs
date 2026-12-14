@@ -1,70 +1,60 @@
 ﻿#if UNITY_ANDROID
 using UnityEditor;
 using UnityEditor.Build;
-using UnityEditor.Build.Reporting;
+using UnityEngine;
 
 namespace FakeMG.Framework.Editor
 {
     [InitializeOnLoad]
-    public class AndroidKeystorePasswordChecker : IPreprocessBuildWithReport
+    public sealed class AndroidKeystorePasswordChecker : BuildPlayerProcessor
     {
-        public int callbackOrder => 0;
+        private const string MISSING_PASSWORD_MESSAGE =
+            "Android build cancelled. Enter both the Keystore and Key Alias passwords in " +
+            "Project Settings > Player > Android > Publishing Settings.";
+
+        public override int callbackOrder => int.MinValue;
 
         static AndroidKeystorePasswordChecker()
         {
-#if !UNITY_6000_0_OR_NEWER
-            // For Unity 2022–2023 and earlier (Register custom build handler)
-            BuildPlayerWindow.RegisterBuildPlayerHandler(OnBuildPlayer);
-#endif
+            BuildPlayerWindow.RegisterGetBuildPlayerOptionsHandler(CheckPasswordsBeforeChoosingBuildLocation);
         }
 
-        // Unity 6+ build pipeline automatically calls this before a build starts
-        public void OnPreprocessBuild(BuildReport report)
+        #region Public Methods
+
+        public override void PrepareForBuild(BuildPlayerContext buildPlayerContext)
         {
-            if (report.summary.platform == BuildTarget.Android &&
-                !EditorUserBuildSettings.development &&
-                PlayerSettings.Android.useCustomKeystore)
-            {
-                ValidateKeystorePasswords();
-            }
+            // Scripted builds bypass the window. Stop them before Addressables starts building content.
+            BuildPlayerOptions options = buildPlayerContext.BuildPlayerOptions;
+            if (IsMissingSigningPassword(options.target, options.options))
+                throw new BuildFailedException(MISSING_PASSWORD_MESSAGE);
         }
 
-#if !UNITY_6000_0_OR_NEWER
-        private static void OnBuildPlayer(BuildPlayerOptions options)
+        #endregion
+
+        #region Private Methods
+
+        private static BuildPlayerOptions CheckPasswordsBeforeChoosingBuildLocation(BuildPlayerOptions options)
         {
-            if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android &&
-                (options.options & BuildOptions.Development) == 0 &&
-                PlayerSettings.Android.useCustomKeystore)
-            {
-                if (!ValidateKeystorePasswords())
-                    return;
-            }
+            // Unity fills in the target and development flag when it collects the default options.
+            if (EditorUserBuildSettings.development || !IsMissingSigningPassword(EditorUserBuildSettings.activeBuildTarget, options.options))
+                return BuildPlayerWindow.DefaultBuildMethods.GetBuildPlayerOptions(options);
 
-            BuildPlayerWindow.DefaultBuildMethods.BuildPlayer(options);
+            if (!Application.isBatchMode &&
+                EditorUtility.DisplayDialog("Android Signing Password Missing", MISSING_PASSWORD_MESSAGE, "Open Player Settings", "Cancel"))
+                SettingsService.OpenProjectSettings("Project/Player");
+
+            throw new BuildPlayerWindow.BuildMethodException(MISSING_PASSWORD_MESSAGE);
         }
-#endif
 
-        private static bool ValidateKeystorePasswords()
+        private static bool IsMissingSigningPassword(BuildTarget target, BuildOptions options)
         {
-            string keystorePassword = PlayerSettings.Android.keystorePass;
-            string keyaliasPassword = PlayerSettings.Android.keyaliasPass;
-
-            if (string.IsNullOrEmpty(keystorePassword) || string.IsNullOrEmpty(keyaliasPassword))
-            {
-                // Modal, even when the build was started from code: it freezes the editor, MCP tool calls included, until someone
-                // clicks it. Automation must not start an Android release build until both passwords are set.
-                EditorUtility.DisplayDialog(
-                    "Keystore Password Missing",
-                    "Please set both the Keystore and Key Alias passwords in " +
-                    "Project Settings > Player > Publishing Settings before building.",
-                    "OK"
-                );
-
-                throw new BuildFailedException("Keystore or Key Alias password missing.");
-            }
-
-            return true;
+            return target == BuildTarget.Android &&
+                   (options & BuildOptions.Development) == 0 &&
+                   PlayerSettings.Android.useCustomKeystore &&
+                   (string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) || string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass));
         }
+
+        #endregion
     }
 }
 #endif
