@@ -4,7 +4,6 @@ using FakeMG.Framework;
 using FakeMG.InputHints;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Serialization;
 
 namespace FakeMG.KeyBinding
 {
@@ -18,7 +17,6 @@ namespace FakeMG.KeyBinding
         [Header("Display")]
         [SerializeField] private string _displayName;
         [Tooltip("Shown in a binding slot while it waits for input, e.g. 'Press a key'.")]
-        [FormerlySerializedAs("_listeningPrompt")]
         [SerializeField] private string _rebindPrompt;
 
         [Space]

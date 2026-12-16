@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Gamepad Binding Device Family SO
   m_EditorClassIdentifier: Animals.Settings::Animals.Settings.BindingDeviceFamilySO
   _displayName: Controller
-  _listeningPrompt: Press a button
+  _rebindPrompt: Press a button
   _glyphSetSOs:
   - {fileID: 11400000, guid: 537ee147b8343f54d963f9c4aaa75929, type: 2}
   - {fileID: 11400000, guid: c1313fc8c20c68443bdf8551052a9997, type: 2}

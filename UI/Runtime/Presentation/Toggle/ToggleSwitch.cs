@@ -2,7 +2,6 @@
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.Serialization;
 
 namespace FakeMG.Framework.UI.Toggle
 {
@@ -17,7 +16,6 @@ namespace FakeMG.Framework.UI.Toggle
         private const float ON_POSITION01 = 1f;
 
         [Header("Animation")]
-        [FormerlySerializedAs("_animationDuration")]
         [SerializeField, Range(0, 1f)] private float _animationDurationSeconds = 0.1f;
         [SerializeField] private Ease _slideEase = Ease.InOutSine;
 

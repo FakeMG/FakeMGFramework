@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Keyboard Mouse Binding Device Family SO
   m_EditorClassIdentifier: Animals.Settings::Animals.Settings.BindingDeviceFamilySO
   _displayName: Keyboard & mouse
-  _listeningPrompt: Press a key
+  _rebindPrompt: Press a key
   _glyphSetSOs:
   - {fileID: 11400000, guid: bcb10d8993f6dae4ca63342cc9d14cc6, type: 2}
   _bindingGroup: Keyboard&Mouse
