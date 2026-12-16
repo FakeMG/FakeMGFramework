@@ -16,6 +16,9 @@ namespace FakeMG.Framework.UI.ButtonSelection
         [SerializeField] private Vector2 _padding = new(10f, 10f);
         [SerializeField] private float _scaleAnimationSpeed = 15f;
         [SerializeField] private float _appearThreshold = 5f;
+        [Tooltip("Optional. Only selections under this transform are framed, so a frame placed behind one panel stays hidden while " +
+                 "another panel's frame shows the selection. Leave empty to frame every selection.")]
+        [SerializeField] private Transform _selectionScope;
 
         private bool _isAppearing;
         private GameObject _lastSelected;
@@ -48,8 +51,9 @@ namespace FakeMG.Framework.UI.ButtonSelection
             if (selected != _lastSelected)
             {
                 _lastSelected = selected;
-                _lastSelectedRect = selected ? selected.GetComponent<RectTransform>() : null;
-                _lastSelectedMask = selected ? selected.GetComponentInParent<RectMask2D>() : null;
+                bool isFramed = selected && IsInSelectionScope(selected.transform) && !IsDrawnAboveFrame(selected.transform);
+                _lastSelectedRect = isFramed ? selected.GetComponent<RectTransform>() : null;
+                _lastSelectedMask = isFramed ? selected.GetComponentInParent<RectMask2D>() : null;
             }
 
             // The EventSystem keeps a selection whose panel was hidden, e.g. the button that opened an empty panel.
@@ -99,6 +103,18 @@ namespace FakeMG.Framework.UI.ButtonSelection
         #endregion
 
         #region Private Methods
+
+        private bool IsInSelectionScope(Transform selected) => !_selectionScope || selected.IsChildOf(_selectionScope);
+
+        /// <summary>
+        /// True for an element on its own sorted canvas that the frame is not part of, e.g. an open dropdown list: the frame
+        /// would draw behind that canvas, showing only as slivers around its edges.
+        /// </summary>
+        private bool IsDrawnAboveFrame(Transform selected)
+        {
+            Canvas selectedCanvas = selected.GetComponentInParent<Canvas>();
+            return selectedCanvas && selectedCanvas.overrideSorting && !_frameRectTransform.IsChildOf(selectedCanvas.transform);
+        }
 
         /// <remarks>
         /// The mask's rect and the frame's clip rect share one space only while both sit under the same root canvas. Only
