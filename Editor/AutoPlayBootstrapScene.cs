@@ -12,12 +12,12 @@ namespace FakeMG.Framework.Editor
     {
         private const string EnabledKey = "AutoPlayBootstrapScene_Enabled";
 
-        private static bool s_isEnabled;
-        private static string s_previousScene;
+        private static bool _isEnabled;
+        private static string _previousScene;
 
         static AutoPlayBootstrapScene()
         {
-            s_isEnabled = EditorPrefs.GetBool(EnabledKey, false);
+            _isEnabled = EditorPrefs.GetBool(EnabledKey, false);
 
             // Menu items aren't registered yet during domain load, so SetChecked here is a no-op.
             EditorApplication.delayCall += RefreshMenuCheckmark;
@@ -28,7 +28,7 @@ namespace FakeMG.Framework.Editor
 
         private static void OnPlayModeChanged(PlayModeStateChange state)
         {
-            if (!s_isEnabled)
+            if (!_isEnabled)
             {
                 return;
             }
@@ -40,7 +40,7 @@ namespace FakeMG.Framework.Editor
                     return;
                 }
 
-                s_previousScene = SceneManager.GetActiveScene().path;
+                _previousScene = SceneManager.GetActiveScene().path;
 
                 if (!TryGetBootstrapScenePath(out string bootstrapScenePath))
                 {
@@ -60,10 +60,10 @@ namespace FakeMG.Framework.Editor
             }
             else if (state == PlayModeStateChange.EnteredEditMode)
             {
-                if (!string.IsNullOrEmpty(s_previousScene))
+                if (!string.IsNullOrEmpty(_previousScene))
                 {
-                    EditorSceneManager.OpenScene(s_previousScene, OpenSceneMode.Single);
-                    s_previousScene = null;
+                    EditorSceneManager.OpenScene(_previousScene, OpenSceneMode.Single);
+                    _previousScene = null;
                 }
             }
         }
@@ -150,17 +150,17 @@ namespace FakeMG.Framework.Editor
         [MenuItem(FakeMGEditorMenus.AUTO_PLAY_BOOTSTRAP)]
         private static void ToggleEnabled()
         {
-            s_isEnabled = !s_isEnabled;
+            _isEnabled = !_isEnabled;
 
-            EditorPrefs.SetBool(EnabledKey, s_isEnabled);
+            EditorPrefs.SetBool(EnabledKey, _isEnabled);
             RefreshMenuCheckmark();
-            string status = s_isEnabled ? "<color=green>Enabled</color>" : "<color=red>Disabled</color>";
+            string status = _isEnabled ? "<color=green>Enabled</color>" : "<color=red>Disabled</color>";
             Debug.Log($"Auto Play Bootstrap Scene: {status}");
         }
 
         private static void RefreshMenuCheckmark()
         {
-            Menu.SetChecked(FakeMGEditorMenus.AUTO_PLAY_BOOTSTRAP, s_isEnabled);
+            Menu.SetChecked(FakeMGEditorMenus.AUTO_PLAY_BOOTSTRAP, _isEnabled);
         }
     }
 }
