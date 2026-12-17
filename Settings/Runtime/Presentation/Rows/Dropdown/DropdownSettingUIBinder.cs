@@ -34,7 +34,6 @@ namespace FakeMG.Settings
         /// <remarks>An unknown stored id shows the first option, and that option is stored so the save matches what is shown.</remarks>
         protected override void ShowStoredValue()
         {
-            ShowOptions();
             string storedOptionId = Settings.GetValue(_optionSettingSO);
             int shownOptionIndex = _optionSettingSO.IndexOfOptionOrDefault(storedOptionId);
             if (shownOptionIndex == OptionSettingSO.NO_OPTION_INDEX)
@@ -46,17 +45,20 @@ namespace FakeMG.Settings
             StoreSelectedOption(shownOptionIndex);
         }
 
-        private void ShowOptions()
+        /// <remarks>Keeps the shown option, so a language change only renames the options.</remarks>
+        protected override void ShowOwnText()
         {
             _options = _optionSettingSO.GetOptions();
             List<string> optionLabels = new(_options.Count);
             foreach (SettingOption option in _options)
             {
-                optionLabels.Add(option.Label);
+                optionLabels.Add(SettingText.ResolveOptionLabel(_optionSettingSO.SettingId, option));
             }
 
+            int shownOptionIndex = _dropdown.value;
             _dropdown.ClearOptions();
             _dropdown.AddOptions(optionLabels);
+            _dropdown.SetValueWithoutNotify(shownOptionIndex);
         }
 
         private void StoreSelectedOption(int selectedOptionIndex)

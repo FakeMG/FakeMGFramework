@@ -1,4 +1,5 @@
 using FakeMG.Settings.Display;
+using FakeMG.Settings.Language;
 using VContainer;
 using VContainer.Unity;
 
@@ -13,6 +14,12 @@ namespace FakeMG.Settings
             builder.RegisterInstance(configSO);
             builder.Register<DisplaySettingsApplier>(Lifetime.Singleton);
             builder.RegisterEntryPoint<DisplaySettingsSubscriber>();
+        }
+
+        public static void InstallLanguage(IContainerBuilder builder, LanguageOptionSettingSO languageSettingSO)
+        {
+            builder.RegisterInstance(languageSettingSO);
+            builder.RegisterEntryPoint<LanguageSettingSubscriber>();
         }
 
         #endregion

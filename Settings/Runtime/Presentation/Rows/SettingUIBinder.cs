@@ -1,6 +1,8 @@
 using Alchemy.Inspector;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using VContainer;
 
 namespace FakeMG.Settings
@@ -16,10 +18,17 @@ namespace FakeMG.Settings
 
         #region Unity Lifecycle
 
+        /// <remarks>Subscribes in Start and OnDestroy because subclasses own OnEnable and OnDisable.</remarks>
         private void Start()
         {
-            _labelText.text = SettingSO.Label;
+            ShowText();
             ShowStoredValue();
+            LocalizationSettings.SelectedLocaleChanged += ShowTextInNewLanguage;
+        }
+
+        private void OnDestroy()
+        {
+            LocalizationSettings.SelectedLocaleChanged -= ShowTextInNewLanguage;
         }
 
         #endregion
@@ -37,6 +46,19 @@ namespace FakeMG.Settings
         #region Private Methods
 
         protected abstract void ShowStoredValue();
+
+        /// <summary>Redraws text the binder writes besides the label, such as option names, in the selected language.</summary>
+        protected virtual void ShowOwnText()
+        {
+        }
+
+        private void ShowTextInNewLanguage(Locale _) => ShowText();
+
+        private void ShowText()
+        {
+            _labelText.text = SettingSO.Label;
+            ShowOwnText();
+        }
 
         #endregion
     }

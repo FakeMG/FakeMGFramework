@@ -13,7 +13,9 @@
         "Unity.InputSystem",
         "Unity.ugui",
         "DOTween.Modules",
-        "Alchemy"
+        "Alchemy",
+        "Unity.Localization",
+        "FakeMG.Localization"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
