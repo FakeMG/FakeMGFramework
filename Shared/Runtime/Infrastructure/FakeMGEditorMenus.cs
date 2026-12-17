@@ -28,6 +28,7 @@ namespace FakeMG.Framework
         public const string ITEM_INTERACTION = ROOT + "/Item Interaction";
 
         public const string LOCALIZATION = ROOT + "/Localization";
+        public const string LOCALIZATION_SYNC_ALL_TABLES = LOCALIZATION + "/Sync All Tables";
         public const string LOCALIZATION_VALIDATE_ALL_KEYS = LOCALIZATION + "/Validate All Keys";
 
         public const string INVENTORY = ROOT + "/Inventory";
@@ -37,6 +38,7 @@ namespace FakeMG.Framework
         public const string SETTINGS = ROOT + "/Settings";
         public const string SETTINGS_COMMON = SETTINGS + "/Common";
         public const string SETTINGS_DISPLAY = SETTINGS + "/Display";
+        public const string SETTINGS_LANGUAGE = SETTINGS + "/Language";
 
         public const string SHOP = ROOT + "/Shop";
 

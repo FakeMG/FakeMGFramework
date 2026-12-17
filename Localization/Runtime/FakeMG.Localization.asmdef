@@ -2,7 +2,8 @@
     "name": "FakeMG.Localization",
     "rootNamespace": "FakeMG.Localization",
     "references": [
-        "GUID:eec0964c48f6f4e40bc3ec2257ccf8c5"
+        "Unity.Localization",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,0 +1,14 @@
+{
+    "name": "FakeMG.Localization.Tests.EditMode",
+    "rootNamespace": "FakeMG.Localization.Tests",
+    "references": [
+        "FakeMG.Localization.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}
