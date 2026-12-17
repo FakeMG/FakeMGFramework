@@ -11,9 +11,9 @@ namespace FakeMG.TimeCycle
         #region Public Methods
 
 #if UNITY_EDITOR
-        public void ConfigureForEditor(string periodId, string displayName)
+        public void ConfigureForEditor(string periodId)
         {
-            ConfigureIdentityForEditor(periodId, displayName, null);
+            ConfigureIdentityForEditor(periodId, null);
         }
 #endif
 

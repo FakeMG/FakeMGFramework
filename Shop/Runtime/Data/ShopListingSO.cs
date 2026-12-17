@@ -43,7 +43,7 @@ namespace FakeMG.Shop.Config
         public void ConfigureForEditor(string id, Sprite listingSprite, List<ItemAmountEntry> price,
             List<ItemAmountEntry> itemsGranted, ShopPurchaseType purchaseType)
         {
-            ConfigureIdentityForEditor(id, id, null);
+            ConfigureIdentityForEditor(id, null);
             _listingSprite = listingSprite;
             _price = price;
             _itemsGranted = itemsGranted;

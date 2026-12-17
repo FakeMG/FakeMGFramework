@@ -39,7 +39,7 @@ namespace FakeMG.Shop.UI
                 }
 
                 IdentitySO itemSo = entry.IdentitySO;
-                string itemName = string.IsNullOrWhiteSpace(itemSo.ItemName) ? itemSo.name : itemSo.ItemName;
+                string itemName = string.IsNullOrWhiteSpace(itemSo.DisplayName) ? itemSo.name : itemSo.DisplayName;
                 parts.Add($"{entry.Amount.SeparateNumberWithComma()} {itemName}");
             }
 

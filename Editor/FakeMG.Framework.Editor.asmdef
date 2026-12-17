@@ -2,7 +2,10 @@
     "name": "FakeMG.Framework.Editor",
     "rootNamespace": "FakeMG.Framework.Editor",
     "references": [
-        "GUID:6ce9c02b47be2ca41ae7d84dcaec625a"
+        "GUID:6ce9c02b47be2ca41ae7d84dcaec625a",
+        "FakeMG.Localization.Editor",
+        "Alchemy",
+        "Alchemy.Editor"
     ],
     "includePlatforms": [
         "Editor"

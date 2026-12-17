@@ -112,7 +112,7 @@ namespace FakeMG.Shop.UI
                 HideCurrencyUI();
             }
 
-            _bundleNameText.text = shopListingViewDefinition.ListingSO.ItemName;
+            _bundleNameText.text = shopListingViewDefinition.ListingSO.DisplayName;
             _bundleIconImage.sprite = shopListingViewDefinition.ListingSO.ListingSprite;
             _priceText.text = ShopListingPriceTextBuilder.BuildPriceText(shopListingViewDefinition);
         }

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using FakeMG.Framework;
+using FakeMG.Framework.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -261,7 +262,8 @@ namespace FakeMG.TimeCycle.Editor
 
         private static CyclePeriodSO CreateOrUpdatePeriodSO(string periodId, string displayName)
         {
-            return CyclePeriodAssetAuthoring.CreateOrUpdatePeriodSO(PERIOD_FOLDER_PATH, periodId, displayName);
+            IdentityTextAuthoring.SetSourceDisplayName(periodId, displayName);
+            return CyclePeriodAssetAuthoring.CreateOrUpdatePeriodSO(PERIOD_FOLDER_PATH, periodId);
         }
 
         private static IReadOnlyList<CycleOutputDefinition> CreateOutputs(DayNightEnvironmentOutputSchemaSO outputSchemaSO)

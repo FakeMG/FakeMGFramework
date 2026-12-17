@@ -456,7 +456,7 @@ namespace FakeMG.TimeCycle.Tests.EditMode
         private CyclePeriodSO CreatePeriodSO(string periodId)
         {
             var periodSO = ScriptableObject.CreateInstance<CyclePeriodSO>();
-            periodSO.ConfigureForEditor(periodId, periodId);
+            periodSO.ConfigureForEditor(periodId);
             _periodsSO.Add(periodSO);
             return periodSO;
         }

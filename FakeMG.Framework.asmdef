@@ -11,7 +11,8 @@
         "UniTask.Addressables",
         "UniTask.DOTween",
         "DOTween.Modules",
-        "Alchemy"
+        "Alchemy",
+        "FakeMG.Localization"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

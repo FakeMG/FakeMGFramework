@@ -38,7 +38,7 @@ namespace FakeMG.Shop.Tests
         public void SetUp()
         {
             _gemSO = Create<IdentitySO>();
-            _gemSO.ConfigureIdentityForEditor("gem", "Gem", null);
+            _gemSO.ConfigureIdentityForEditor("gem", null);
             _listingSO = Create<ShopListingSO>();
             _listingSO.ConfigureForEditor("gems", null, new List<ItemAmountEntry>(),
                 new List<ItemAmountEntry> { new(_gemSO, 30) }, ShopPurchaseType.IAP);

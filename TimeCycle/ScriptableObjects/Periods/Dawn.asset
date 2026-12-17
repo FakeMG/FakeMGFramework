@@ -12,18 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07b41fa50b6a13a4da9840b41f16dfed, type: 3}
   m_Name: Dawn
   m_EditorClassIdentifier: FakeMG.TimeCycle::FakeMG.TimeCycle.CyclePeriodSO
-  serializationData:
-    SerializedFormat: 2
-    SerializedBytes: 
-    ReferencedUnityObjects: []
-    SerializedBytesString: 
-    Prefab: {fileID: 0}
-    PrefabModificationsReferencedUnityObjects: []
-    PrefabModifications: []
-    SerializationNodes: []
   _id: dawn
-  _itemName: Dawn
-  _description: 
   _iconSpriteAsset:
     m_AssetGUID: 
     m_SubObjectName: 

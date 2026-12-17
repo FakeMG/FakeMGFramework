@@ -30,7 +30,7 @@ namespace FakeMG.Framework.Gacha
                 cumulativeProbability += _rewards[i].Probability;
                 if (randomValue <= cumulativeProbability)
                 {
-                    Debug.Log($"Chosen reward index: {i}, Name: {_rewards[i].RewardObject.ItemName}");
+                    Debug.Log($"Chosen reward index: {i}, Name: {_rewards[i].RewardObject.DisplayName}");
                     return i;
                 }
             }

@@ -12,18 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 63cd5bb68d064019aacc942dfd2e9c0b, type: 3}
   m_Name: TestGem
   m_EditorClassIdentifier: FakeMG.Framework::FakeMG.Framework.IdentitySO
-  serializationData:
-    SerializedFormat: 2
-    SerializedBytes: 
-    ReferencedUnityObjects: []
-    SerializedBytesString: 
-    Prefab: {fileID: 0}
-    PrefabModificationsReferencedUnityObjects: []
-    PrefabModifications: []
-    SerializationNodes: []
   _id: test_gem
-  _itemName: 
-  _description: 
   _iconSpriteAsset:
     m_AssetGUID: 
     m_SubObjectName: 

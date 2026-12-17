@@ -21,7 +21,7 @@ namespace FakeMG.TimeCycle.Tests.EditMode
         public void SetUp()
         {
             _periodSO = ScriptableObject.CreateInstance<CyclePeriodSO>();
-            _periodSO.ConfigureForEditor("whole_cycle", "Whole Cycle");
+            _periodSO.ConfigureForEditor("whole_cycle");
             _profileSO = ScriptableObject.CreateInstance<TimeOfCycleProfileSO>();
             _profileSO.ConfigureForEditor(100d, 0.1d, 0d, false, 0f, AnimationCurve.Linear(0f, 0f, 1f, 1f),
                 new[] { new CyclePeriodDefinition(_periodSO, 0d) }, Array.Empty<CycleOutputDefinition>());
