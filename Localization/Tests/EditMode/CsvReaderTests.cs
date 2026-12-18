@@ -43,6 +43,14 @@ namespace FakeMG.Localization.Tests
         }
 
         [Test]
+        public void ReadRecords_WindowsLineBreakInsideQuotes_BecomesALineFeed()
+        {
+            List<CsvRecord> records = CsvReader.ReadRecords("Key,en\r\nTip,\"one\r\ntwo\"\r\n");
+
+            Assert.That(records[1].Fields[1], Is.EqualTo("one\ntwo"));
+        }
+
+        [Test]
         public void ReadRecords_BlankAndCommaOnlyLines_AreSkipped()
         {
             List<CsvRecord> records = CsvReader.ReadRecords("Key,en\n\n,,\nHello,Hi\n");

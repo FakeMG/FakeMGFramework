@@ -38,6 +38,10 @@ namespace FakeMG.Localization.Editor
                     {
                         isInsideQuotes = false;
                     }
+                    else if (character == '\r' && IsNext(text, index, '\n'))
+                    {
+                        // Git's autocrlf rewrites line breaks inside quoted cells too; the text must not depend on checkout.
+                    }
                     else
                     {
                         if (character == '\n')
