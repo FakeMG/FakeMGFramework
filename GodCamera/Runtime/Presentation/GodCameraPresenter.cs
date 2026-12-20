@@ -7,6 +7,10 @@ namespace FakeMG.GodCamera
     public interface ICameraFocusRequests
     {
         void RequestFocus(Vector3 focusPositionMeters);
+
+        /// <summary>Moves to the position and zooms in on it. Never zooms out, so a camera that is already closer keeps its zoom.</summary>
+        /// <param name="zoomMeters">Orthographic size or camera distance, depending on the profile's projection.</param>
+        void RequestCloseUp(Vector3 focusPositionMeters, float zoomMeters);
     }
 
     public sealed class GodCameraPresenter : IInitializable, ITickable, System.IDisposable, ICameraFocusRequests
@@ -103,6 +107,13 @@ namespace FakeMG.GodCamera
         {
             _requestedFocusMeters = focusPositionMeters;
             _hasRequestedFocus = true;
+        }
+
+        public void RequestCloseUp(Vector3 focusPositionMeters, float zoomMeters)
+        {
+            RequestFocus(focusPositionMeters);
+            float closeUpZoomMeters = Mathf.Max(zoomMeters, _cameraRigView.CameraProfileSO.MinimumZoomMeters);
+            _motionState.TargetZoomMeters = Mathf.Min(_motionState.TargetZoomMeters, closeUpZoomMeters);
         }
 
         #endregion
