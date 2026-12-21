@@ -24,7 +24,7 @@ namespace FakeMG.Settings.SaveLoad
                 throw new ArgumentNullException(nameof(storageProfile));
             }
 
-            builder.Register<SettingsStateRepository>(Lifetime.Singleton);
+            SettingsInstaller.InstallCore(builder);
             builder.Register(
                     resolver => new SettingsGlobalSaveDocument(resolver.Resolve<SettingsStateRepository>(), storageProfile),
                     Lifetime.Singleton).As<IGlobalSaveDocument>();

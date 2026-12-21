@@ -22,7 +22,7 @@ namespace FakeMG.SceneLoading
         private readonly ISceneDataApplicationExecutionPlanBuilder _executionPlanBuilder;
         private readonly SceneDataApplicationConfiguration _configuration;
         private readonly object _stateLock = new();
-        private readonly Dictionary<int, SceneApplicationState> _statesBySceneId = new();
+        private readonly Dictionary<ulong, SceneApplicationState> _statesBySceneId = new();
         private bool _isDisposed;
 
         public SceneDataApplicationCoordinator(
@@ -362,7 +362,7 @@ namespace FakeMG.SceneLoading
             cancellationSource.Dispose();
         }
 
-        private void Unregister(int sceneId, string dataApplierId)
+        private void Unregister(ulong sceneId, string dataApplierId)
         {
             CancellationTokenSource cancellationSource = null;
             lock (_stateLock)
@@ -445,12 +445,12 @@ namespace FakeMG.SceneLoading
         private sealed class SceneDataApplierRegistration : IDisposable
         {
             private SceneDataApplicationCoordinator _coordinator;
-            private readonly int _sceneId;
+            private readonly ulong _sceneId;
             private readonly string _dataApplierId;
 
             public SceneDataApplierRegistration(
                 SceneDataApplicationCoordinator coordinator,
-                int sceneId,
+                ulong sceneId,
                 string dataApplierId)
             {
                 _coordinator = coordinator;

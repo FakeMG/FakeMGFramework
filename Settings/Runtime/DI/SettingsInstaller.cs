@@ -9,6 +9,11 @@ namespace FakeMG.Settings
     {
         #region Public Methods
 
+        public static void InstallCore(IContainerBuilder builder)
+        {
+            builder.Register<SettingsStateRepository>(Lifetime.Singleton);
+        }
+
         public static void InstallDisplay(IContainerBuilder builder, DisplaySettingsConfigSO configSO)
         {
             builder.RegisterInstance(configSO);

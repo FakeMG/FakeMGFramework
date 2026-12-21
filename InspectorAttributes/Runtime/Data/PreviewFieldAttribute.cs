@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace FakeMG.Framework
 {
     /// <summary>
-    /// Draws an object or Addressables reference field as a square thumbnail, like Odin's PreviewField: click it to
+    /// Draws an object or Addressables reference field as a square thumbnail: click it to
     /// pick an asset or drop one onto it. Unlike Alchemy's Preview, there is no separate object field, and ShowIf and
     /// HideIf hide the thumbnail with the field.
     /// </summary>

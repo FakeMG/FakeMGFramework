@@ -1,15 +1,14 @@
-using System;
 using System.Collections.Generic;
 using Alchemy.Inspector;
-using Alchemy.Serialization;
 using UnityEngine;
 
 namespace FakeMG.Framework.Database
 {
-    [AlchemySerialize]
-    public abstract partial class DatabaseSO<T> : ScriptableObject where T : IdentitySO
+    public abstract class DatabaseSO<T> : ScriptableObject where T : IdentitySO
     {
-        [AlchemySerializeField, NonSerialized, ReadOnly] protected Dictionary<string, T> _items = new();
+        [SerializeField, ReadOnly] protected Dictionary<string, T> _items = new();
+
+        #region Public Methods
 
         public T GetAssetByID(string id)
         {
@@ -22,12 +21,18 @@ namespace FakeMG.Framework.Database
             return new List<T>(_items.Values);
         }
 
+        #endregion
+
 #if UNITY_EDITOR
+        #region Private Methods
+
         [Button]
         private void RebuildDatabase()
         {
             Editor.DatabaseRebuilderUtility.BuildDatabase(this, _items);
         }
+
+        #endregion
 #endif
     }
 }

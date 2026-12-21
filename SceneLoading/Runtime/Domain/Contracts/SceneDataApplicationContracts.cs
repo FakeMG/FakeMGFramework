@@ -7,11 +7,15 @@ namespace FakeMG.SceneLoading
 {
     public readonly struct LoadedSceneContext : IEquatable<LoadedSceneContext>
     {
-        public int Id { get; }
+        public ulong Id { get; }
         public string Name { get; }
         public bool IsValid => Id != 0;
 
-        public LoadedSceneContext(int id, string name)
+        public LoadedSceneContext(int id, string name) : this(unchecked((uint)id), name)
+        {
+        }
+
+        public LoadedSceneContext(ulong id, string name)
         {
             Id = id;
             Name = name ?? string.Empty;
@@ -29,7 +33,7 @@ namespace FakeMG.SceneLoading
 
         public override int GetHashCode()
         {
-            return Id;
+            return Id.GetHashCode();
         }
     }
 

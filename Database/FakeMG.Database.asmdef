@@ -3,8 +3,7 @@
     "rootNamespace": "FakeMG.Framework.Database",
     "references": [
         "FakeMG.Framework",
-        "Alchemy",
-        "Unity.Serialization"
+        "Alchemy"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
