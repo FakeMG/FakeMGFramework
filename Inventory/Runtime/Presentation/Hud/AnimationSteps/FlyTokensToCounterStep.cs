@@ -113,19 +113,21 @@ namespace FakeMG.Inventory.Hud
                 int tokenCount = GetFlyTokenCount(amount);
                 var tokenTasks = new List<UniTask>(tokenCount);
 
+                var stagger = TimeSpan.FromSeconds(TOKEN_STAGGER_DELAY_SECONDS);
                 for (int tokenIndex = 0; tokenIndex < tokenCount; tokenIndex++)
                 {
-                    float startDelaySeconds = TOKEN_STAGGER_DELAY_SECONDS * tokenIndex;
-                    tokenTasks.Add(PlayRewardTokenAsync(
-                        identitySO,
-                        counter,
-                        sourceCanvasPositionPixels,
-                        rewardTokenSprite,
-                        startDelaySeconds,
-                        cancellationToken));
+                    // Start each interval at the last spawn so a slow frame cannot release several tokens together.
+                    if (tokenIndex > 0 && await UniTask.Delay(stagger, ignoreTimeScale: true, cancellationToken: cancellationToken)
+                            .SuppressCancellationThrow())
+                    {
+                        break;
+                    }
+
+                    tokenTasks.Add(PlayRewardTokenAsync(identitySO, counter, sourceCanvasPositionPixels, rewardTokenSprite, cancellationToken));
                 }
 
                 await UniTask.WhenAll(tokenTasks);
+                cancellationToken.ThrowIfCancellationRequested();
             }
             finally
             {
@@ -141,15 +143,8 @@ namespace FakeMG.Inventory.Hud
             ItemCounterView counter,
             Vector3 sourceCanvasPositionPixels,
             Sprite rewardTokenSprite,
-            float startDelaySeconds,
             CancellationToken cancellationToken)
         {
-            if (startDelaySeconds > 0f)
-            {
-                TimeSpan startDelay = TimeSpan.FromSeconds(startDelaySeconds);
-                await UniTask.Delay(startDelay, ignoreTimeScale: true, cancellationToken: cancellationToken);
-            }
-
             RewardTokenView rewardFlyTokenView = SpawnRewardFlyToken(
                 counter,
                 sourceCanvasPositionPixels,
