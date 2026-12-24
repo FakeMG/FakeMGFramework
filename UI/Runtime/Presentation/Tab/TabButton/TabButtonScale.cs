@@ -1,43 +1,50 @@
-using DG.Tweening;
 using UnityEngine;
 
 namespace FakeMG.Framework.UI.Tab.TabButton
 {
+    /// <summary>Keeps the tab button of the shown page enlarged.</summary>
+    /// <remarks>
+    /// Goes through the button's <see cref="ButtonScaler"/>, which also scales it for hovering and pressing: with two owners
+    /// of one scale, the pointer leaving the shown page's tab would shrink it back.
+    /// </remarks>
     public class TabButtonScale : TabButtonBase
     {
-        [SerializeField] private RectTransform _tabButton;
-        [SerializeField] protected float _animationDuration = 0.3f;
-        [SerializeField] private Ease _scaleEase = Ease.InSine;
-        [SerializeField] private Ease _deselectEase = Ease.OutQuad;
+        [SerializeField] private ButtonScaler _buttonScaler;
+
+        #region Unity Lifecycle
+
+        protected override void Reset()
+        {
+            base.Reset();
+            _buttonScaler = GetComponent<ButtonScaler>();
+        }
+
+        #endregion
+
+        #region Public Methods
 
         public override void AnimateSelection()
         {
-            _tabButton.DOKill();
-
-            Vector3 targetScale = Vector3.one * 1.2f;
-            _tabButton.DOScale(targetScale, _animationDuration).SetUpdate(true).SetEase(_scaleEase).SetLink(_tabButton.gameObject);
+            _buttonScaler.SetKeptEnlarged(true);
         }
 
         public override void AnimateDeselection()
         {
-            _tabButton.DOKill();
-
-            Vector3 targetScale = Vector3.one;
-            _tabButton.DOScale(targetScale, _animationDuration).SetUpdate(true).SetEase(_deselectEase).SetLink(_tabButton.gameObject);
+            _buttonScaler.SetKeptEnlarged(false);
         }
 
         public override void InstantlySelect()
         {
-            _tabButton.DOKill();
-
-            _tabButton.localScale = Vector3.one * 1.2f;
+            _buttonScaler.SetKeptEnlarged(true);
+            _buttonScaler.SnapToCurrentScale();
         }
 
         public override void InstantlyDeselect()
         {
-            _tabButton.DOKill();
-
-            _tabButton.localScale = Vector3.one;
+            _buttonScaler.SetKeptEnlarged(false);
+            _buttonScaler.SnapToCurrentScale();
         }
+
+        #endregion
     }
 }

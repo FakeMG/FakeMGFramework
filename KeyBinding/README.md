@@ -16,7 +16,7 @@ overrides, and a device diagram that highlights the selected binding.
 - **Presentation**: `KeyBindingListView` and its rows fill the settings panel's Controls page. A slot is rebound by
   clicking it and reset by right-clicking it or by the reset-selected action. Rows implement
   `ISettingRow`, so the settings details panel shows their title and description. `BindingDiagramSubscriber` follows
-  `SettingFocusTracker` and fills the selected binding on the active glyph set's diagram (`InputGlyphSetSO` masks), or
+  `SettingFocusTracker` and fills the hovered or selected binding on the active glyph set's diagram (`InputGlyphSetSO` masks), or
   draws the key large when the set has no diagram.
 
 ## Setup

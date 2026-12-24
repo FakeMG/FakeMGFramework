@@ -63,7 +63,7 @@ namespace FakeMG.KeyBinding
             _glyphView.Show(_keyGlyph);
         }
 
-        /// <remarks>Only navigation selects with an <see cref="AxisEventData"/>; the pointer selects buttons it hovers.</remarks>
+        /// <remarks>Only navigation selects with an <see cref="AxisEventData"/>; a click selects with a <see cref="PointerEventData"/>.</remarks>
         public void OnSelect(BaseEventData eventData)
         {
             if (eventData is AxisEventData)

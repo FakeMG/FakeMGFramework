@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FakeMG.KeyBinding
 {
-    /// <summary>Pictures the key of the selected binding slot.</summary>
+    /// <summary>Pictures the key of the hovered or selected binding slot.</summary>
     /// <remarks>
     /// Follows the list's <see cref="KeyBindingListView.OnBindingsDisplayed"/> rather than the service's events: a device
     /// switch hands the slot views other slots, and only the list knows when that is done, so listening to the service or
@@ -20,29 +20,29 @@ namespace FakeMG.KeyBinding
 
         private void OnEnable()
         {
-            _focusTracker.OnSelectedObjectChanged += ShowBindingOfSelectedObject;
-            _list.OnBindingsDisplayed += ShowBindingOfSelectedSlot;
-            ShowBindingOfSelectedSlot();
+            _focusTracker.OnFocusedObjectChanged += ShowBindingOfFocusedObject;
+            _list.OnBindingsDisplayed += ShowBindingOfFocusedSlot;
+            ShowBindingOfFocusedSlot();
         }
 
         private void OnDisable()
         {
-            _focusTracker.OnSelectedObjectChanged -= ShowBindingOfSelectedObject;
-            _list.OnBindingsDisplayed -= ShowBindingOfSelectedSlot;
+            _focusTracker.OnFocusedObjectChanged -= ShowBindingOfFocusedObject;
+            _list.OnBindingsDisplayed -= ShowBindingOfFocusedSlot;
         }
 
         #endregion
 
         #region Private Methods
 
-        private void ShowBindingOfSelectedSlot()
+        private void ShowBindingOfFocusedSlot()
         {
-            ShowBindingOfSelectedObject(_focusTracker.SelectedObject);
+            ShowBindingOfFocusedObject(_focusTracker.FocusedObject);
         }
 
-        private void ShowBindingOfSelectedObject(GameObject selectedObject)
+        private void ShowBindingOfFocusedObject(GameObject focusedObject)
         {
-            KeyBindingSlot slot = selectedObject && selectedObject.TryGetComponent(out KeyBindingSlotView slotView) ? slotView.Slot : null;
+            KeyBindingSlot slot = focusedObject && focusedObject.TryGetComponent(out KeyBindingSlotView slotView) ? slotView.Slot : null;
             _diagram.Show(slot == null || slot.IsUnbound ? null : slot.ControlPath);
         }
 

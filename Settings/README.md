@@ -33,7 +33,8 @@ Its Controls page comes from `FakeMG.KeyBinding`; see that module's README.
 - **Rows** (`Runtime/Presentation/Rows`): each row implements `ISettingRow`.
   - `SettingRowView` shows the label and description of the setting its serialized `SettingUIBinder` binds.
   - Each control kind (`Slider`, `Dropdown`, `ToggleSwitch`) has its own binder folder.
-  - `SettingFocusTracker` highlights the focused row, shows it in `SettingDetailsView`, and raises `OnSelectedObjectChanged`.
+  - `SettingFocusTracker` highlights the row last hovered or selected, shows it in `SettingDetailsView`, and raises
+    `OnFocusedObjectChanged`. Hovering never selects: leaving a row returns to the selected one.
 - **Panel** (`Runtime/Presentation/Panel`): explicit navigation between tabs and rows (`SettingsNavigationGraph`), plus tab paging input.
 - **Display** (`Runtime/Infrastructure/Display`): `DisplaySettingsApplier` applies window mode, resolution, VSync and frame rate;
   `DisplaySettingsSubscriber` applies them at boot and on change.
