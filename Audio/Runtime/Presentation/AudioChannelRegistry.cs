@@ -114,6 +114,9 @@ namespace FakeMG.Audio
 
         public void UnsubscribeFromVolumeChanges()
         {
+            // The owner can shut down before it ever subscribed, such as when play mode stops while still loading.
+            if (_volumeSettings == null) return;
+
             _volumeSettings.OnSettingChanged -= ApplyVolumeWhenSettingChanged;
             _volumeSettings = null;
             _subscribedVolumeChannels.Clear();
