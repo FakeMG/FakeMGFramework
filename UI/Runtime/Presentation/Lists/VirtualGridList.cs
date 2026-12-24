@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FakeMG.Framework.UI.ButtonSelection;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -188,7 +189,7 @@ namespace FakeMG.Framework.UI
             bool isMovingToAnotherItem = _boundItemIndices[slotIndex] != itemIndex;
             if (isMovingToAnotherItem)
             {
-                ReleaseSelectionOf(view);
+                ReleaseSelectionAndFocusOf(view);
             }
 
             _boundItemIndices[slotIndex] = itemIndex;
@@ -200,12 +201,22 @@ namespace FakeMG.Framework.UI
             _bindView(view, itemIndex);
         }
 
-        // A selected view that scrolled far away would otherwise stay selected while showing another item, and confirming
-        // it would act on an item the player never picked.
-        private static void ReleaseSelectionOf(TView view)
+        // A selected or last hovered view that scrolled far away would otherwise stay so while showing another item, and
+        // confirming it would act on an item the player never picked.
+        private static void ReleaseSelectionAndFocusOf(TView view)
         {
             EventSystem eventSystem = EventSystem.current;
-            if (eventSystem && eventSystem.currentSelectedGameObject &&
+            if (!eventSystem)
+            {
+                return;
+            }
+
+            if (eventSystem.TryGetComponent(out UIFocusTracker focusTracker))
+            {
+                focusTracker.ReleaseFocusWithin(view.transform);
+            }
+
+            if (eventSystem.currentSelectedGameObject &&
                 eventSystem.currentSelectedGameObject.transform.IsChildOf(view.transform))
             {
                 eventSystem.SetSelectedGameObject(null);

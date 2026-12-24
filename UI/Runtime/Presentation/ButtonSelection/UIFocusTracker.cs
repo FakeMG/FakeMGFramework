@@ -10,13 +10,14 @@ using UnityEngine.UI;
 namespace FakeMG.Framework.UI.ButtonSelection
 {
     /// <summary>
-    /// Knows which UI element the player is on: the one under the pointer while they use a mouse, or the EventSystem's
-    /// selection while they navigate with a keyboard or gamepad. Moves the selection onto the element under the pointer when
-    /// a key is pressed there, so keys act on what the player sees and navigation continues from it.
+    /// Knows which UI element the player is on: the one last under the pointer while they use a mouse, or the
+    /// EventSystem's selection while they navigate with a keyboard or gamepad, or have not hovered anything on the open
+    /// screen yet. Moves the selection onto the focused element when a key is pressed, so keys act on what the player sees
+    /// and navigation continues from it.
     /// </summary>
     /// <remarks>
-    /// The EventSystem always keeps a selection for navigation to start from, which means nothing to a mouse player, so
-    /// focus visuals follow this instead. Add one to every EventSystem.
+    /// The EventSystem keeps its selection while a mouse player hovers something else, so focus visuals follow this instead.
+    /// Add one to every EventSystem.
     /// </remarks>
     // Runs after SelectionRecovery (order 100), so the input that restores a lost selection already counts as navigation.
     [DefaultExecutionOrder(150)]
@@ -32,8 +33,13 @@ namespace FakeMG.Framework.UI.ButtonSelection
         private IDisposable _buttonPressListener;
         private Vector2 _lastPointerPositionPixels;
         private bool _isNavigating;
+        private GameObject _selectionWhenFocused;
 
-        /// <remarks>Null while the player is on nothing.</remarks>
+        /// <remarks>
+        /// Stays on the last element after the pointer moves onto nothing. Falls back to the selection, e.g. a screen's default
+        /// button, before the first one, and once that one is hidden or the selection has moved on without it, e.g. into a popup
+        /// that opened over it. Null when nothing is selected either.
+        /// </remarks>
         public GameObject FocusedObject { get; private set; }
 
         #region Unity Lifecycle
@@ -62,6 +68,22 @@ namespace FakeMG.Framework.UI.ButtonSelection
         {
             FollowLastUsedInput();
             Focus(FindFocusedObject());
+        }
+
+        #endregion
+
+        #region Public Methods
+
+        /// <summary>
+        /// Drops the focus if it is on this element or inside it. Call it before the element shows something else, e.g. a list
+        /// row reused for another item, so keys never act on an item the player was not on.
+        /// </summary>
+        public void ReleaseFocusWithin(Transform element)
+        {
+            if (FocusedObject && FocusedObject.transform.IsChildOf(element))
+            {
+                Focus(null);
+            }
         }
 
         #endregion
@@ -166,7 +188,21 @@ namespace FakeMG.Framework.UI.ButtonSelection
                 return pointedObject;
             }
 
-            return selected && selected.TryGetComponent(out KeepsFocusWhileSelected _) ? selected : null;
+            if (selected && selected.TryGetComponent(out KeepsFocusWhileSelected _))
+            {
+                return selected;
+            }
+
+            return SelectionUtility.IsAlive(FocusedObject) && !HasSelectionMovedOn(selected) ? FocusedObject : selected;
+        }
+
+        /// <summary>
+        /// True once something other than the focused element was selected, e.g. by a popup opening over it. A key press would
+        /// otherwise select the element behind the popup.
+        /// </summary>
+        private bool HasSelectionMovedOn(GameObject selected)
+        {
+            return selected && selected != _selectionWhenFocused && selected != FocusedObject;
         }
 
         /// <remarks>A touch never hovers. Scrollbars are part of their list rather than something to be on.</remarks>
@@ -204,6 +240,7 @@ namespace FakeMG.Framework.UI.ButtonSelection
 
             GameObject previousObject = FocusedObject;
             FocusedObject = focusedObject;
+            _selectionWhenFocused = _eventSystem.currentSelectedGameObject;
             if (previousObject)
             {
                 ExecuteEvents.Execute(previousObject, null, NOTIFY_LOST);

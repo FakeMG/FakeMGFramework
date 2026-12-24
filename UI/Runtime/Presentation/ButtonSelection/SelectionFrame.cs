@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace FakeMG.Framework.UI.ButtonSelection
 {
-    /// <summary>Frames the element the player is on: hovered with a mouse, or reached with a keyboard or gamepad.</summary>
+    /// <summary>Frames the element the player is on: last hovered with a mouse, or else selected.</summary>
     /// <remarks>Frames every selection while the EventSystem has no <see cref="UIFocusTracker"/> to tell the two apart.</remarks>
     public class SelectionFrame : ElementFrame
     {

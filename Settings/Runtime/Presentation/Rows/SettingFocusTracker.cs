@@ -8,10 +8,11 @@ namespace FakeMG.Settings
 {
     /// <summary>Highlights the row the player last pointed at or selected, and shows its details.</summary>
     /// <remarks>
-    /// Hovering only shows a row's details, it never selects: leaving the row returns to the selected one. Polls the
-    /// selection, as uGUI raises no event when it changes. Pointer moves over any row reach this panel, as it is their ancestor.
+    /// Hovering only shows a row's details, it never selects. The row stays focused while the pointer is on nothing, as the
+    /// selection frame does, until another element is hovered or selected. Polls the selection, as uGUI raises no event when
+    /// it changes. Pointer moves over any row reach this panel, as it is their ancestor.
     /// </remarks>
-    public sealed class SettingFocusTracker : MonoBehaviour, IPointerMoveHandler, IPointerExitHandler
+    public sealed class SettingFocusTracker : MonoBehaviour, IPointerMoveHandler
     {
         [SerializeField, Required] private SettingDetailsView _details;
         [Tooltip("Knows which row each selectable of the shown page belongs to.")]
@@ -20,7 +21,7 @@ namespace FakeMG.Settings
         private GameObject _selectedObject;
         private ISettingRow _focusedRow;
 
-        /// <summary>The hovered selectable of a row, or else the selected object.</summary>
+        /// <summary>The last hovered selectable of a row, or else the selected object.</summary>
         public GameObject FocusedObject { get; private set; }
 
         public event Action<GameObject> OnFocusedObjectChanged;
@@ -45,13 +46,11 @@ namespace FakeMG.Settings
 
         public void OnPointerMove(PointerEventData eventData)
         {
-            GameObject hoveredObject = FindRowSelectableAt(eventData.pointerCurrentRaycast.gameObject);
-            FocusAndNotify(hoveredObject ? hoveredObject : _selectedObject);
-        }
-
-        public void OnPointerExit(PointerEventData eventData)
-        {
-            FocusAndNotify(_selectedObject);
+            Selectable hoveredSelectable = FindSelectableAt(eventData.pointerCurrentRaycast.gameObject);
+            if (hoveredSelectable)
+            {
+                FocusAndNotify(IsOnRow(hoveredSelectable) ? hoveredSelectable.gameObject : _selectedObject);
+            }
         }
 
         #endregion
@@ -71,12 +70,14 @@ namespace FakeMG.Settings
             FocusAndNotify(selected);
         }
 
-        /// <returns>Null when the pointer is not over a selectable of a row on the shown page.</returns>
-        private GameObject FindRowSelectableAt(GameObject hoveredObject)
+        /// <remarks>Scrollbars are part of their list rather than something to be on.</remarks>
+        private static Selectable FindSelectableAt(GameObject hoveredObject)
         {
             Selectable selectable = hoveredObject ? hoveredObject.GetComponentInParent<Selectable>() : null;
-            return selectable && _navigation.FindRowOf(selectable.gameObject) != null ? selectable.gameObject : null;
+            return selectable is Scrollbar ? null : selectable;
         }
+
+        private bool IsOnRow(Selectable selectable) => _navigation.FindRowOf(selectable.gameObject) != null;
 
         private void FocusAndNotify(GameObject focusedObject)
         {
