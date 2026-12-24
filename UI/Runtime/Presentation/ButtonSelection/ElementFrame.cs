@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,7 +7,8 @@ namespace FakeMG.Framework.UI.ButtonSelection
     /// <summary>
     /// Draws a frame behind one object. The frame is drawn where it sits in the hierarchy, so a popup that covers the screen
     /// needs its own frame placed behind its buttons, e.g. as the first child of its panel. A framed object inside a scroll
-    /// view's <see cref="RectMask2D"/> clips the frame to that mask, as the object itself is clipped.
+    /// view's <see cref="RectMask2D"/> clips the frame to that mask, as the object itself is clipped. The frame also fades
+    /// with the framed object, so one placed outside a popup never outlasts that popup.
     /// </summary>
     // Runs after UIFocusTracker (order 150), so the frame is on the element the player is on this very frame.
     [DefaultExecutionOrder(200)]
@@ -18,6 +20,7 @@ namespace FakeMG.Framework.UI.ButtonSelection
         [SerializeField] private float _scaleAnimationSpeed = 15f;
         [SerializeField] private float _appearThreshold = 5f;
 
+        private readonly List<CanvasGroup> _framedCanvasGroups = new();
         private bool _isAppearing;
         private GameObject _framedObject;
         private RectTransform _framedRect;
@@ -52,6 +55,7 @@ namespace FakeMG.Framework.UI.ButtonSelection
                 bool isFramed = framedObject && !IsDrawnAboveFrame(framedObject.transform);
                 _framedRect = isFramed ? framedObject.GetComponent<RectTransform>() : null;
                 _framedMask = isFramed ? framedObject.GetComponentInParent<RectMask2D>() : null;
+                FindFramedCanvasGroups();
             }
 
             // The framed object may sit on a panel that was hidden, e.g. the button that opened an empty panel.
@@ -96,6 +100,7 @@ namespace FakeMG.Framework.UI.ButtonSelection
             }
 
             ClipToFramedObjectMaskIfChanged();
+            FadeWithFramedObject();
         }
 
         #endregion
@@ -118,6 +123,38 @@ namespace FakeMG.Framework.UI.ButtonSelection
         {
             Canvas framedCanvas = framedTransform.GetComponentInParent<Canvas>();
             return framedCanvas && framedCanvas.overrideSorting && !_frameRectTransform.IsChildOf(framedCanvas.transform);
+        }
+
+        /// <summary>Finds the groups that fade the framed object but not the frame, which Unity already fades with its own.</summary>
+        private void FindFramedCanvasGroups()
+        {
+            _framedCanvasGroups.Clear();
+            if (_framedRect)
+            {
+                _framedRect.GetComponentsInParent(true, _framedCanvasGroups);
+                _framedCanvasGroups.RemoveAll(canvasGroup => _frameRectTransform.IsChildOf(canvasGroup.transform));
+            }
+        }
+
+        /// <remarks>Only writes when the alpha changes, since every write dirties the frame's canvas.</remarks>
+        private void FadeWithFramedObject()
+        {
+            var alpha01 = 1f;
+            foreach (CanvasGroup canvasGroup in _framedCanvasGroups)
+            {
+                if (canvasGroup.enabled)
+                {
+                    alpha01 *= canvasGroup.alpha;
+                }
+            }
+
+            foreach (MaskableGraphic frameGraphic in _frameGraphics)
+            {
+                if (!Mathf.Approximately(frameGraphic.canvasRenderer.GetAlpha(), alpha01))
+                {
+                    frameGraphic.canvasRenderer.SetAlpha(alpha01);
+                }
+            }
         }
 
         /// <remarks>
