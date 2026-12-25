@@ -54,6 +54,7 @@ namespace FakeMG.SaveLoad.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            Time.timeScale = 1f;
             if (_instance)
             {
                 UnityEngine.Object.Destroy(_instance);
@@ -68,38 +69,30 @@ namespace FakeMG.SaveLoad.Tests.PlayMode
         {
             return UniTask.ToCoroutine(async () =>
             {
-                float previousTimeScale = Time.timeScale;
-                try
-                {
-                    Time.timeScale = 0f;
-                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(AUTOSAVE_ASSERTION_TIMEOUT_SECONDS));
-                    var autoSave = _container.Resolve<IntervalAutoSaveService>();
-                    var configuration = _container.Resolve<WorldSaveConfiguration>();
-                    var gate = _container.Resolve<AutoSaveGate>();
-                    _requester.HasActiveWorld.Returns(true);
-                    await autoSave.AdvanceAsync(configuration.AutoSaveIntervalSeconds - REMAINING_BEFORE_AUTOSAVE_SECONDS, timeout.Token);
+                Time.timeScale = 0f;
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(AUTOSAVE_ASSERTION_TIMEOUT_SECONDS));
+                var autoSave = _container.Resolve<IntervalAutoSaveService>();
+                var configuration = _container.Resolve<WorldSaveConfiguration>();
+                var gate = _container.Resolve<AutoSaveGate>();
+                _requester.HasActiveWorld.Returns(true);
+                await autoSave.AdvanceAsync(configuration.AutoSaveIntervalSeconds - REMAINING_BEFORE_AUTOSAVE_SECONDS, timeout.Token);
 
-                    using (IDisposable suspension = gate.SuspendAutoSave("Defeated colony"))
-                    {
-                        IDisposable secondSuspension = gate.SuspendAutoSave("World transition");
-                        secondSuspension.Dispose();
-                        await UniTask.Delay(TimeSpan.FromSeconds(REMAINING_BEFORE_AUTOSAVE_SECONDS), DelayType.UnscaledDeltaTime,
-                            cancellationToken: timeout.Token);
-                        await UniTask.NextFrame(cancellationToken: timeout.Token);
-                        _requester.DidNotReceive().TriggerAutoSaveAsync(Arg.Any<CancellationToken>()).Forget();
-                    }
-                    await UniTask.WaitUntil(HasRequestedSave, cancellationToken: timeout.Token);
-                    _requester.Received(1).TriggerAutoSaveAsync(Arg.Is<CancellationToken>(token => token.CanBeCanceled)).Forget();
-                    LogAssert.Expect(LogType.Log, new Regex("Interval autosave wait was cancelled during teardown"));
-                    UnityEngine.Object.Destroy(_instance);
-                    await UniTask.NextFrame();
-                    Assert.That(_saveToken.IsCancellationRequested, Is.True);
-                    LogAssert.NoUnexpectedReceived();
-                }
-                finally
+                using (IDisposable suspension = gate.SuspendAutoSave("Defeated colony"))
                 {
-                    Time.timeScale = previousTimeScale;
+                    IDisposable secondSuspension = gate.SuspendAutoSave("World transition");
+                    secondSuspension.Dispose();
+                    await UniTask.Delay(TimeSpan.FromSeconds(REMAINING_BEFORE_AUTOSAVE_SECONDS), DelayType.UnscaledDeltaTime,
+                        cancellationToken: timeout.Token);
+                    await UniTask.NextFrame(cancellationToken: timeout.Token);
+                    _requester.DidNotReceive().TriggerAutoSaveAsync(Arg.Any<CancellationToken>()).Forget();
                 }
+                await UniTask.WaitUntil(HasRequestedSave, cancellationToken: timeout.Token);
+                _requester.Received(1).TriggerAutoSaveAsync(Arg.Is<CancellationToken>(token => token.CanBeCanceled)).Forget();
+                LogAssert.Expect(LogType.Log, new Regex("Interval autosave wait was cancelled during teardown"));
+                UnityEngine.Object.Destroy(_instance);
+                await UniTask.NextFrame();
+                Assert.That(_saveToken.IsCancellationRequested, Is.True);
+                LogAssert.NoUnexpectedReceived();
             });
         }
 

@@ -49,6 +49,7 @@ namespace FakeMG.SaveLoad.Tests.PlayMode
         [TearDown]
         public void TearDown()
         {
+            Time.timeScale = 1f;
             _container?.Dispose();
             UnityEngine.Object.DestroyImmediate(_startupPolicySO);
         }
@@ -140,18 +141,10 @@ namespace FakeMG.SaveLoad.Tests.PlayMode
             return UniTask.ToCoroutine(async () =>
             {
                 ConfigurePendingSave();
-                float previousTimeScale = Time.timeScale;
-                try
-                {
-                    Time.timeScale = 0f;
-                    LogAssert.Expect(LogType.Error, new Regex("World autosave exceeded.*application focus loss"));
-                    await _lifecycle.FocusChangedAsync(false, CancellationToken.None);
-                    Assert.That(_saveToken.IsCancellationRequested, Is.True);
-                }
-                finally
-                {
-                    Time.timeScale = previousTimeScale;
-                }
+                Time.timeScale = 0f;
+                LogAssert.Expect(LogType.Error, new Regex("World autosave exceeded.*application focus loss"));
+                await _lifecycle.FocusChangedAsync(false, CancellationToken.None);
+                Assert.That(_saveToken.IsCancellationRequested, Is.True);
             });
         }
 
