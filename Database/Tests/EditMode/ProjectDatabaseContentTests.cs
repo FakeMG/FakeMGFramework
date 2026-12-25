@@ -47,7 +47,10 @@ namespace FakeMG.Framework.Database.Tests
             {
                 foreach (string guid in AssetDatabase.FindAssets($"t:{databaseType.Name}", new[] { DatabaseRebuilderUtility.ASSETS_FOLDER }))
                 {
-                    yield return AssetDatabase.LoadAssetAtPath<ScriptableObject>(AssetDatabase.GUIDToAssetPath(guid));
+                    string databasePath = AssetDatabase.GUIDToAssetPath(guid);
+                    // A test's own database never ships, so it may list test assets.
+                    if (DatabaseRebuilderUtility.IsTestAsset(databasePath)) continue;
+                    yield return AssetDatabase.LoadAssetAtPath<ScriptableObject>(databasePath);
                 }
             }
         }
