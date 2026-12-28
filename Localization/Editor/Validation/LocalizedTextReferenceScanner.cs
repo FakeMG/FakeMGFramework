@@ -126,7 +126,8 @@ namespace FakeMG.Localization.Editor
             SerializedProperty iterator = new SerializedObject(asset).GetIterator();
             while (iterator.Next(true))
             {
-                if (iterator.type != LOCALIZED_TEXT_TYPE_NAME)
+                // Unity gives an array the type name of its elements; the iterator reaches each element on its own.
+                if (iterator.isArray || iterator.type != LOCALIZED_TEXT_TYPE_NAME)
                 {
                     continue;
                 }
