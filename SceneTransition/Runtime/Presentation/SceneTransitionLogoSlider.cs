@@ -18,12 +18,15 @@ namespace FakeMG.SceneTransition
         [Header("Show Animation")]
         [SerializeField] private float _fadeInDurationSeconds = 0.25f;
         [SerializeField] private float _moveDurationSeconds = 0.4f;
-        [SerializeField] private float _fakeLoadingDurationSeconds = 1f;
         [SerializeField] private Vector2 _logoHiddenOffsetPixels = new(0f, 220f);
         [SerializeField] private Vector2 _loadingSliderHiddenOffsetPixels = new(0f, -220f);
         [SerializeField] private Ease _fadeInEase = Ease.OutQuad;
         [SerializeField] private Ease _moveEase = Ease.OutBack;
-        [SerializeField] private Ease _fakeLoadingEase = Ease.Linear;
+
+        [Header("Loading Progress")]
+        [Tooltip("How long the slider takes to catch up with newly reported progress, so it glides instead of jumping.")]
+        [SerializeField] private float _progressCatchUpDurationSeconds = 0.25f;
+        [SerializeField] private Ease _progressCatchUpEase = Ease.OutQuad;
 
         [Header("Hide Animation")]
         [SerializeField] private float _fadeOutDurationSeconds = 0.2f;
@@ -31,6 +34,7 @@ namespace FakeMG.SceneTransition
 
         private Vector2 _logoShownAnchoredPositionPixels;
         private Vector2 _loadingSliderShownAnchoredPositionPixels;
+        private float _reportedProgress01;
         private bool _isTransitionRunning;
         private bool _isShuttingDown;
 
@@ -76,7 +80,12 @@ namespace FakeMG.SceneTransition
             });
         }
 
-        public async UniTask PlayTransitionAsync(Func<UniTask> processTask)
+        public UniTask PlayTransitionAsync(Func<UniTask> processTask)
+        {
+            return PlayTransitionAsync(_ => processTask?.Invoke() ?? UniTask.CompletedTask);
+        }
+
+        public async UniTask PlayTransitionAsync(Func<IProgress<float>, UniTask> processTask)
         {
             if (_isShuttingDown) return;
 
@@ -98,8 +107,12 @@ namespace FakeMG.SceneTransition
 
                 if (processTask != null)
                 {
-                    await processTask();
+                    await processTask(Progress.Create<float>(ShowProgress));
                 }
+
+                if (_isShuttingDown) return;
+
+                await CompleteProgressAsync();
             }
             finally
             {
@@ -129,6 +142,7 @@ namespace FakeMG.SceneTransition
             _transitionCanvasGroup.gameObject.SetActive(true);
             _transitionCanvasGroup.alpha = 0f;
             _loadingProgressSlider.normalizedValue = 0f;
+            _reportedProgress01 = 0f;
 
             Tween fadeTween = _transitionCanvasGroup.DOFade(1f, _fadeInDurationSeconds).SetUpdate(true).SetEase(_fadeInEase);
 
@@ -142,13 +156,32 @@ namespace FakeMG.SceneTransition
                 .SetUpdate(true)
                 .SetEase(_moveEase);
 
-            Tween fakeLoadingTween = _loadingProgressSlider.DOValue(1f, _fakeLoadingDurationSeconds).SetUpdate(true).SetEase(_fakeLoadingEase);
-
             await UniTask.WhenAll(
                 fadeTween.ToUniTask(),
                 logoMoveTween.ToUniTask(),
-                sliderMoveTween.ToUniTask(),
-                fakeLoadingTween.ToUniTask());
+                sliderMoveTween.ToUniTask());
+        }
+
+        /// <remarks>Lower values are ignored, so a loading bar never runs backwards.</remarks>
+        private void ShowProgress(float progress01)
+        {
+            if (_isShuttingDown || progress01 <= _reportedProgress01) return;
+
+            _reportedProgress01 = Mathf.Min(progress01, 1f);
+            GlideToReportedProgress();
+        }
+
+        private async UniTask CompleteProgressAsync()
+        {
+            _reportedProgress01 = 1f;
+            await GlideToReportedProgress().ToUniTask();
+        }
+
+        private Tween GlideToReportedProgress()
+        {
+            _loadingProgressSlider.DOKill();
+            float sliderValue = Mathf.Lerp(_loadingProgressSlider.minValue, _loadingProgressSlider.maxValue, _reportedProgress01);
+            return _loadingProgressSlider.DOValue(sliderValue, _progressCatchUpDurationSeconds).SetUpdate(true).SetEase(_progressCatchUpEase);
         }
 
         private async UniTask HideAsync()

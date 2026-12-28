@@ -50,7 +50,8 @@ namespace FakeMG.SceneLoading
         UniTask<SceneLoadResult> LoadSceneAsync(
             AssetReferenceScene sceneReference,
             LoadSceneMode loadMode = LoadSceneMode.Additive,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            IProgress<float> progress01 = null);
         UniTask<bool> UnloadSceneAsync(AssetReferenceScene sceneReference, CancellationToken cancellationToken = default);
         bool IsSceneLoaded(AssetReferenceScene sceneReference);
         bool SetActiveScene(AssetReferenceScene sceneReference);
@@ -58,6 +59,9 @@ namespace FakeMG.SceneLoading
 
     public sealed class SceneLoader : MonoBehaviour, ISceneLoader
     {
+        // Restoring a scene's data takes far longer than loading the scene itself.
+        private const float RAW_LOAD_PROGRESS_SHARE01 = 0.15f;
+
         private ISceneDataApplicationCoordinator _dataApplicationCoordinator;
         private ISceneGateway _sceneGateway;
 
@@ -86,7 +90,8 @@ namespace FakeMG.SceneLoading
         public async UniTask<SceneLoadResult> LoadSceneAsync(
             AssetReferenceScene sceneReference,
             LoadSceneMode loadMode = LoadSceneMode.Additive,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            IProgress<float> progress01 = null)
         {
             if (sceneReference == null)
             {
@@ -102,13 +107,15 @@ namespace FakeMG.SceneLoading
                     return await CompleteSceneLoadAsync(
                         sceneReference,
                         existingScene,
-                        cancellationToken);
+                        cancellationToken,
+                        progress01);
                 }
 
                 SceneGatewayLoadResult rawLoadResult = await _sceneGateway.LoadAsync(
                     sceneReference,
                     loadMode,
-                    cancellationToken);
+                    cancellationToken,
+                    CreatePartialProgress(progress01, 0f, RAW_LOAD_PROGRESS_SHARE01));
                 if (!rawLoadResult.Succeeded)
                 {
                     SceneLoadStatus failureStatus = rawLoadResult.Status switch
@@ -132,7 +139,8 @@ namespace FakeMG.SceneLoading
                 return await CompleteSceneLoadAsync(
                     sceneReference,
                     rawLoadResult.Scene,
-                    cancellationToken);
+                    cancellationToken,
+                    CreatePartialProgress(progress01, RAW_LOAD_PROGRESS_SHARE01, 1f));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -211,10 +219,11 @@ namespace FakeMG.SceneLoading
         private async UniTask<SceneLoadResult> CompleteSceneLoadAsync(
             AssetReferenceScene sceneReference,
             Scene scene,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            IProgress<float> progress01)
         {
             SceneDataApplicationResult applicationResult =
-                await _dataApplicationCoordinator.ApplyLoadedDataAsync(UnitySceneContextFactory.Create(scene), cancellationToken);
+                await _dataApplicationCoordinator.ApplyLoadedDataAsync(UnitySceneContextFactory.Create(scene), cancellationToken, progress01);
             if (!applicationResult.Succeeded)
             {
                 Echo.Error(applicationResult.FailureReason);
@@ -247,6 +256,12 @@ namespace FakeMG.SceneLoading
             {
                 Echo.Error($"Failed to clean up scene '{sceneReference}' after load failure: {cleanupResult.FailureReason}");
             }
+        }
+
+        /// <returns>Progress of one part of the load, which moves <paramref name="progress01"/> between two of its values.</returns>
+        private static IProgress<float> CreatePartialProgress(IProgress<float> progress01, float from01, float to01)
+        {
+            return progress01 == null ? null : Progress.Create<float>(part01 => progress01.Report(Mathf.Lerp(from01, to01, part01)));
         }
 
         private static void LogRawLoadFailure(SceneLoadStatus failureStatus, string failureReason)

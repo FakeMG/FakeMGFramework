@@ -16,7 +16,8 @@ namespace FakeMG.SceneLoading
         UniTask<SceneGatewayLoadResult> LoadAsync(
             AssetReferenceScene sceneReference,
             LoadSceneMode loadMode,
-            CancellationToken cancellationToken);
+            CancellationToken cancellationToken,
+            IProgress<float> progress01 = null);
         UniTask<SceneGatewayUnloadResult> UnloadAsync(AssetReferenceScene sceneReference, CancellationToken cancellationToken);
         bool IsSceneLoaded(AssetReferenceScene sceneReference);
         bool TryGetLoadedScene(AssetReferenceScene sceneReference, out Scene scene);
@@ -72,7 +73,8 @@ namespace FakeMG.SceneLoading
         public async UniTask<SceneGatewayLoadResult> LoadAsync(
             AssetReferenceScene sceneReference,
             LoadSceneMode loadMode,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            IProgress<float> progress01 = null)
         {
             if (sceneReference == null)
             {
@@ -110,6 +112,11 @@ namespace FakeMG.SceneLoading
             state.PendingLoadHandle = loadHandle;
             try
             {
+                if (progress01 != null)
+                {
+                    await ReportUntilLoadedAsync(loadHandle, progress01);
+                }
+
                 await loadHandle.ToUniTask();
                 state.PendingLoadHandle = null;
                 if (loadHandle.Status != AsyncOperationStatus.Succeeded || !loadHandle.Result.Scene.IsValid())
@@ -280,6 +287,16 @@ namespace FakeMG.SceneLoading
                    handle.Value.Status == AsyncOperationStatus.Succeeded &&
                    handle.Value.Result.Scene.IsValid() &&
                    handle.Value.Result.Scene.isLoaded;
+        }
+
+        /// <remarks>UniTask's own Addressables progress only counts downloads, so it says nothing about scenes that ship with the game.</remarks>
+        private static async UniTask ReportUntilLoadedAsync(AsyncOperationHandle<SceneInstance> loadHandle, IProgress<float> progress01)
+        {
+            while (!loadHandle.IsDone)
+            {
+                progress01.Report(loadHandle.PercentComplete);
+                await UniTask.Yield();
+            }
         }
 
         private static async UniTask UnloadOwnedHandleAsync(AsyncOperationHandle<SceneInstance> loadedHandle)

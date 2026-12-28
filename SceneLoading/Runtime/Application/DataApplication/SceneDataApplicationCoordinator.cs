@@ -71,7 +71,8 @@ namespace FakeMG.SceneLoading
 
         public UniTask<SceneDataApplicationResult> ApplyLoadedDataAsync(
             LoadedSceneContext sceneContext,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            IProgress<float> progress01 = null)
         {
             if (!sceneContext.IsValid)
             {
@@ -93,15 +94,26 @@ namespace FakeMG.SceneLoading
                 SceneApplicationState state = GetOrCreateState(sceneContext);
                 if (state.HasApplicationCompleted)
                 {
+                    progress01?.Report(1f);
                     return UniTask.FromResult(CreateSuccess());
                 }
 
                 if (state.IsApplicationRunning)
                 {
+                    if (progress01 != null)
+                    {
+                        state.Progress.AddObserver(progress01);
+                    }
+
                     return state.ApplicationCompletionSource.Task.AttachExternalCancellation(cancellationToken);
                 }
 
                 state.BeginApplication();
+                if (progress01 != null)
+                {
+                    state.Progress.AddObserver(progress01);
+                }
+
                 applicationTask = state.ApplicationCompletionSource.Task.Preserve();
                 RunApplicationAndPublishResultAsync(state).Forget();
             }
@@ -176,11 +188,14 @@ namespace FakeMG.SceneLoading
                     return;
                 }
 
+                SceneDataApplicationProgress progress = state.Progress;
+                progress.Begin(dataAppliers);
                 ConcurrentDictionary<string, byte> completedDataApplierIds = new(StringComparer.Ordinal);
                 executionTask = ApplyExecutionWavesAsync(
                     executionPlan,
                     applicationCancellationToken,
-                    completedDataApplierIds).AsTask();
+                    completedDataApplierIds,
+                    progress).AsTask();
                 UniTask timeoutTask = UniTask.Delay(
                     TimeSpan.FromSeconds(_configuration.TimeoutSeconds),
                     DelayType.UnscaledDeltaTime,
@@ -213,6 +228,7 @@ namespace FakeMG.SceneLoading
                 if (applicationResult.Succeeded)
                 {
                     state.HasApplicationCompleted = true;
+                    progress.Complete();
                 }
                 else
                 {
@@ -254,7 +270,8 @@ namespace FakeMG.SceneLoading
         private static async UniTask<SceneDataApplicationResult> ApplyExecutionWavesAsync(
             SceneDataApplicationExecutionPlan executionPlan,
             CancellationToken cancellationToken,
-            ConcurrentDictionary<string, byte> completedDataApplierIds)
+            ConcurrentDictionary<string, byte> completedDataApplierIds,
+            SceneDataApplicationProgress progress)
         {
             foreach (IReadOnlyList<ILoadedSceneDataApplier> executionWave in executionPlan.ExecutionWaves)
             {
@@ -263,7 +280,8 @@ namespace FakeMG.SceneLoading
                     .Select(dataApplier => ApplyDataAndRecordCompletionAsync(
                         dataApplier,
                         cancellationToken,
-                        completedDataApplierIds))
+                        completedDataApplierIds,
+                        progress))
                     .ToArray();
                 DataApplierResult[] results = await UniTask.WhenAll(applicationTasks);
                 string[] failedIds = results
@@ -285,20 +303,37 @@ namespace FakeMG.SceneLoading
         private static async UniTask<DataApplierResult> ApplyDataAndRecordCompletionAsync(
             ILoadedSceneDataApplier dataApplier,
             CancellationToken cancellationToken,
-            ConcurrentDictionary<string, byte> completedDataApplierIds)
+            ConcurrentDictionary<string, byte> completedDataApplierIds,
+            SceneDataApplicationProgress progress)
         {
-            DataApplierResult result = await ApplyDataAsync(dataApplier, cancellationToken);
+            DataApplierResult result = await ApplyDataAsync(dataApplier, cancellationToken, progress);
             completedDataApplierIds.TryAdd(dataApplier.DataApplierId, 0);
+            if (result.Succeeded)
+            {
+                progress.Report(dataApplier.DataApplierId, 1f);
+            }
+
             return result;
         }
 
         private static async UniTask<DataApplierResult> ApplyDataAsync(
             ILoadedSceneDataApplier dataApplier,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            SceneDataApplicationProgress progress)
         {
             try
             {
-                await dataApplier.ApplyLoadedDataAsync(cancellationToken);
+                if (dataApplier is ILoadedSceneDataApplierProgress progressReporter)
+                {
+                    await progressReporter.ApplyLoadedDataAsync(
+                        cancellationToken,
+                        Progress.Create<float>(value01 => progress.Report(dataApplier.DataApplierId, value01)));
+                }
+                else
+                {
+                    await dataApplier.ApplyLoadedDataAsync(cancellationToken);
+                }
+
                 return DataApplierResult.Success(dataApplier.DataApplierId);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -419,6 +454,7 @@ namespace FakeMG.SceneLoading
             public Dictionary<string, ILoadedSceneDataApplier> DataAppliersById { get; } = new(StringComparer.Ordinal);
             public UniTaskCompletionSource<SceneDataApplicationResult> ApplicationCompletionSource { get; private set; }
             public CancellationTokenSource ApplicationCancellationSource { get; private set; }
+            public SceneDataApplicationProgress Progress { get; private set; }
             public bool HasApplicationCompleted { get; set; }
             public bool IsApplicationRunning => ApplicationCompletionSource != null;
 
@@ -431,6 +467,7 @@ namespace FakeMG.SceneLoading
             {
                 ApplicationCancellationSource = new CancellationTokenSource();
                 ApplicationCompletionSource = new UniTaskCompletionSource<SceneDataApplicationResult>();
+                Progress = new SceneDataApplicationProgress();
             }
 
             public CancellationTokenSource EndApplication()
@@ -438,6 +475,7 @@ namespace FakeMG.SceneLoading
                 CancellationTokenSource cancellationSource = ApplicationCancellationSource;
                 ApplicationCancellationSource = null;
                 ApplicationCompletionSource = null;
+                Progress = null;
                 return cancellationSource;
             }
         }

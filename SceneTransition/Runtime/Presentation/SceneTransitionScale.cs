@@ -103,6 +103,12 @@ namespace FakeMG.SceneTransition
             await HideAsync();
         }
 
+        /// <remarks>This transition has no loading bar, so the reported progress goes nowhere.</remarks>
+        public UniTask PlayTransitionAsync(Func<IProgress<float>, UniTask> processTask)
+        {
+            return PlayTransitionAsync(() => processTask(Progress.Create<float>(_ => { })));
+        }
+
         //TODO: protection from multiple calls or call Hide() before Show() finishs
         private async UniTask ShowAsync()
         {

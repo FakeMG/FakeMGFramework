@@ -48,6 +48,19 @@ namespace FakeMG.SceneLoading
         IReadOnlyCollection<string> PrerequisiteDataApplierIds { get; }
     }
 
+    /// <summary>Implement on a data applier slow enough to see on a loading bar, so the bar keeps moving while it works.</summary>
+    public interface ILoadedSceneDataApplierProgress
+    {
+        /// <summary>
+        /// How long this applier takes next to one without this interface, which counts as 1. Read once, before the first applier starts.
+        /// </summary>
+        float ProgressWeight { get; }
+
+        /// <summary>Runs in place of <see cref="ILoadedSceneDataApplier.ApplyLoadedDataAsync"/>.</summary>
+        /// <param name="progress01">Never null.</param>
+        UniTask ApplyLoadedDataAsync(CancellationToken cancellationToken, IProgress<float> progress01);
+    }
+
     public readonly struct SceneDataApplicationResult
     {
         public bool Succeeded { get; }
@@ -75,6 +88,7 @@ namespace FakeMG.SceneLoading
         IDisposable Register(LoadedSceneContext sceneContext, ILoadedSceneDataApplier dataApplier);
         UniTask<SceneDataApplicationResult> ApplyLoadedDataAsync(
             LoadedSceneContext sceneContext,
-            CancellationToken cancellationToken);
+            CancellationToken cancellationToken,
+            IProgress<float> progress01 = null);
     }
 }

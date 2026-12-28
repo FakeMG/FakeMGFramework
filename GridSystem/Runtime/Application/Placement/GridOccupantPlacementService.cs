@@ -8,10 +8,16 @@ using UnityEngine;
 
 namespace FakeMG.GridSystem
 {
-    public sealed class GridOccupantPlacementService : ILoadedSceneDataApplier, IGridOccupantDestroyer, IGridOccupantReplacer, IDisposable
+    public sealed class GridOccupantPlacementService :
+        ILoadedSceneDataApplier,
+        ILoadedSceneDataApplierProgress,
+        IGridOccupantDestroyer,
+        IGridOccupantReplacer,
+        IDisposable
     {
         public const string DATA_APPLIER_ID = "grid.occupant-placement";
         private const int DEFAULT_ROTATION_DEGREES = 0;
+        private const float RESTORE_PROGRESS_WEIGHT = 22f;
 
         private readonly IGridPlacementGateway _gridPlacementGateway;
         private readonly PlacementState _placementState;
@@ -31,6 +37,7 @@ namespace FakeMG.GridSystem
         public event Action OnCommittedStateRestored;
         public event Action<PlacementChange> OnPlacementChanged;
         public string DataApplierId => DATA_APPLIER_ID;
+        public float ProgressWeight => _placementState.Structures.Count > 0 ? RESTORE_PROGRESS_WEIGHT : 1f;
 
         #region Public Methods
 
@@ -104,13 +111,16 @@ namespace FakeMG.GridSystem
         /// <returns>The number of structures placed.</returns>
         public async UniTask<int> PlaceStructuresIfEmptyAsync(
             IReadOnlyList<GridOccupantPlacementRequest> requests,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            IProgress<float> progress01 = null)
         {
             var batchOccupiedCells = new HashSet<Vector3Int>();
             int placedCount = 0;
 
-            foreach (GridOccupantPlacementRequest request in requests)
+            for (int index = 0; index < requests.Count; index++)
             {
+                GridOccupantPlacementRequest request = requests[index];
+                progress01?.Report((float)index / requests.Count);
                 if (!request.StructureSO)
                 {
                     Echo.Warning("Skipped a batch placement request because its structure is missing.");
@@ -301,12 +311,16 @@ namespace FakeMG.GridSystem
             return TryGetInstanceIdAtPosition(worldPosition, out string instanceId) && _placedStructureRegistry.TryGet(instanceId, out structurePlacement);
         }
 
-        public async UniTask ApplyLoadedDataAsync(CancellationToken cancellationToken)
+        public UniTask ApplyLoadedDataAsync(CancellationToken cancellationToken) => ApplyLoadedDataAsync(cancellationToken, null);
+
+        public async UniTask ApplyLoadedDataAsync(CancellationToken cancellationToken, IProgress<float> progress01)
         {
             ClearRuntimeStructures(false);
 
+            int restoredCount = 0;
             foreach (CommittedGridOccupantPlacement structurePlacement in _placementState.Structures)
             {
+                progress01?.Report((float)restoredCount++ / _placementState.Structures.Count);
                 if (!structurePlacement.StructureSO)
                 {
                     Echo.Warning($"Cannot restore placed structure '{structurePlacement.InstanceId}' because its resolved structure is missing.");
