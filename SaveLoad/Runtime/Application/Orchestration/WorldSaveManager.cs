@@ -22,6 +22,9 @@ namespace FakeMG.SaveLoad
         private IReadOnlyList<IAsyncSaveParticipant> _orderedParticipants = Array.Empty<IAsyncSaveParticipant>();
         private WorldManifest _activeWorldManifest;
         private WorldSaveResult? _lastWorldSaveResult;
+        // Newer than the snapshot the active world continues from, but they could not be loaded.
+        private IReadOnlyList<WorldSnapshotSummary> _skippedSnapshots = Array.Empty<WorldSnapshotSummary>();
+        private DateTime _newestSnapshotTimestampUtc;
 
         public string ActiveWorldId => _activeWorldManifest?.WorldId;
         public bool HasActiveWorld => _activeWorldManifest != null;
@@ -267,6 +270,8 @@ namespace FakeMG.SaveLoad
 
                 _activeWorldManifest = manifest;
                 _lastWorldSaveResult = null;
+                _skippedSnapshots = Array.Empty<WorldSnapshotSummary>();
+                _newestSnapshotTimestampUtc = timestampUtc;
                 Echo.Log($"Created world '{manifest.DisplayName}' ({manifest.WorldId}).");
                 return WorldCreationResult.Success(new WorldSummary(manifest));
             }
@@ -324,10 +329,11 @@ namespace FakeMG.SaveLoad
             }
 
             WorldManifest previousManifest = CloneManifest(_activeWorldManifest);
+            IReadOnlyList<WorldSnapshotSummary> existingSnapshots = _worldSaveRepository.GetSnapshots(worldId);
             IReadOnlyList<WorldSnapshotSummary> snapshots;
             if (canUseSnapshotFallback)
             {
-                snapshots = _worldSaveRepository.GetSnapshots(worldId);
+                snapshots = existingSnapshots;
             }
             else if (_worldSaveRepository.TryGetSnapshot(
                          worldId,
@@ -343,6 +349,7 @@ namespace FakeMG.SaveLoad
             }
 
             List<string> snapshotFailures = new();
+            List<WorldSnapshotSummary> skippedSnapshots = new();
             foreach (WorldSnapshotSummary snapshot in snapshots)
             {
                 SaveFileLoadResult snapshotResult = await _worldSaveRepository.LoadSnapshotAsync(
@@ -354,11 +361,12 @@ namespace FakeMG.SaveLoad
                 if (!snapshotResult.Succeeded)
                 {
                     snapshotFailures.Add($"{snapshot.FileName}: {snapshotResult.FailureReason}");
+                    skippedSnapshots.Add(snapshot);
                     continue;
                 }
 
                 WorldManifest activatedManifest = CloneManifest(manifest);
-                activatedManifest.LastPlayedTimestampUtc = _saveTimeProvider.GetUtcNow();
+                MarkPlayed(activatedManifest, _saveTimeProvider.GetUtcNow());
                 SaveFileWriteResult updateResult = await _worldSaveRepository.SaveManifestAsync(
                     activatedManifest,
                     activatedManifest.LastPlayedTimestampUtc,
@@ -374,6 +382,8 @@ namespace FakeMG.SaveLoad
 
                 _activeWorldManifest = activatedManifest;
                 _lastWorldSaveResult = null;
+                _skippedSnapshots = skippedSnapshots;
+                _newestSnapshotTimestampUtc = existingSnapshots.Max(existingSnapshot => existingSnapshot.TimestampUtc);
                 _worldSaveRepository.DeleteInterruptedWrites(worldId);
                 return WorldOperationResult.Success();
             }
@@ -393,10 +403,11 @@ namespace FakeMG.SaveLoad
             }
 
             WorldManifest manifest = CloneManifest(_activeWorldManifest);
-            DateTime timestampUtc = _saveTimeProvider.GetUtcNow();
+            DateTime timestampUtc = GetNextSnapshotTimestampUtc();
             SaveFileWriteResult snapshotResult;
             try
             {
+                SetAsideSkippedSnapshots();
                 snapshotResult = await _worldSaveRepository.SaveSnapshotAsync(
                     manifest,
                     snapshotKind,
@@ -417,6 +428,11 @@ namespace FakeMG.SaveLoad
                 return captureFailure;
             }
 
+            if (snapshotResult.DidCommitFile)
+            {
+                _newestSnapshotTimestampUtc = timestampUtc;
+            }
+
             if (!snapshotResult.Succeeded)
             {
                 WorldSaveStatus failureStatus = snapshotResult.DidCommitFile
@@ -433,7 +449,7 @@ namespace FakeMG.SaveLoad
                 return failedResult;
             }
 
-            manifest.LastPlayedTimestampUtc = timestampUtc;
+            MarkPlayed(manifest, timestampUtc);
             SaveFileWriteResult manifestResult = await _worldSaveRepository.SaveManifestAsync(
                 manifest,
                 timestampUtc,
@@ -467,6 +483,34 @@ namespace FakeMG.SaveLoad
                 true);
             _lastWorldSaveResult = successResult;
             return successResult;
+        }
+
+        /// <summary>
+        /// The next save starts a new history from an older snapshot. Participants may keep files for every listed snapshot,
+        /// and files of the skipped ones would end up in the new history. Until that save, a later start may still load them.
+        /// </summary>
+        private void SetAsideSkippedSnapshots()
+        {
+            if (_skippedSnapshots.Count == 0)
+            {
+                return;
+            }
+
+            _worldSaveRepository.SetAsideSnapshots(_skippedSnapshots);
+            Echo.Warning($"Set aside {_skippedSnapshots.Count} snapshots of world '{ActiveWorldId}' that could not be loaded.");
+            _skippedSnapshots = Array.Empty<WorldSnapshotSummary>();
+        }
+
+        /// <remarks>
+        /// Snapshots are ordered by time only, and players can move the device clock back. A new snapshot must still be the
+        /// newest one, or the next start would open an older one and retention could delete it right away.
+        /// </remarks>
+        private DateTime GetNextSnapshotTimestampUtc()
+        {
+            DateTime nowUtc = _saveTimeProvider.GetUtcNow();
+            return nowUtc > _newestSnapshotTimestampUtc
+                ? nowUtc
+                : new DateTime(_newestSnapshotTimestampUtc.Ticks + 1, DateTimeKind.Utc);
         }
 
         private WorldOperationResult CloseActiveWorldInternal()
@@ -669,6 +713,18 @@ namespace FakeMG.SaveLoad
             foreach (KeyValuePair<string, ISaveable> saveableEntry in _worldSaveables.Reverse())
             {
                 saveableEntry.Value.RestoreState(states[saveableEntry.Key]);
+            }
+        }
+
+        /// <remarks>
+        /// Never moves the time back. The device clock can be behind the creation of the world, and a manifest that was last
+        /// played before its creation is invalid, so the world could not be opened or saved.
+        /// </remarks>
+        private static void MarkPlayed(WorldManifest manifest, DateTime playedTimestampUtc)
+        {
+            if (playedTimestampUtc > manifest.LastPlayedTimestampUtc)
+            {
+                manifest.LastPlayedTimestampUtc = playedTimestampUtc;
             }
         }
 

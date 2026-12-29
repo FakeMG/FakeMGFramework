@@ -8,6 +8,8 @@ namespace FakeMG.SaveLoad
 {
     public sealed class WorldSaveCatalog
     {
+        private const string SET_ASIDE_SUFFIX = ".skipped";
+
         private readonly ISaveDataStore _saveDataStore;
         private readonly SaveFileCatalog _saveFileCatalog;
         private readonly ISaveDataStoreProfile _storageProfile;
@@ -142,6 +144,14 @@ namespace FakeMG.SaveLoad
             DeleteIfPresent(AtomicFileTransactionPaths.GetBackupPath(saveFilePath));
             DeleteIfPresent(AtomicFileTransactionPaths.GetTemporaryPath(saveFilePath));
             DeleteIfPresent(AtomicFileTransactionPaths.GetRecoveryTemporaryPath(saveFilePath));
+        }
+
+        /// <summary>Renames a snapshot and its backup, so that they stay on the disk but are never listed or loaded again.</summary>
+        public void SetAsideFileAndBackup(string saveFilePath)
+        {
+            string backupFilePath = AtomicFileTransactionPaths.GetBackupPath(saveFilePath);
+            _saveDataStore.MoveFile(saveFilePath, saveFilePath + SET_ASIDE_SUFFIX);
+            _saveDataStore.MoveFile(backupFilePath, backupFilePath + SET_ASIDE_SUFFIX);
         }
 
         /// <summary>

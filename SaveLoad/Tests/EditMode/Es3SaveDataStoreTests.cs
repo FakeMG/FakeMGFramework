@@ -195,13 +195,13 @@ namespace FakeMG.SaveLoad.Tests
             var saveDataStore = new Es3SaveDataStore(new SaveFileProtectionSettings(true, true, "test-password"), Path.GetTempPath());
             Action<string> write = saveDataStore.PrepareSaveFile(new SaveMetadata { OwnerId = "settings" },
                 new Dictionary<string, object> { ["State"] = new FullState { Name = "world" } });
-            string otherFilePath = _temporaryFilePath + ".copy";
+            string otherFilePath = _temporaryFilePath + ".moved";
 
             Task.Run(() =>
             {
                 write(_temporaryFilePath);
                 saveDataStore.CopyFile(_temporaryFilePath, otherFilePath);
-                saveDataStore.DeleteFile(otherFilePath);
+                saveDataStore.MoveFile(otherFilePath, _temporaryFilePath);
                 Assert.That(saveDataStore.FileExists(otherFilePath), Is.False);
                 Assert.That(saveDataStore.DirectoryExists(Path.GetTempPath()), Is.True);
                 Assert.That(saveDataStore.GetFiles(Path.GetTempPath()), Does.Contain(Path.GetFileName(_temporaryFilePath)));

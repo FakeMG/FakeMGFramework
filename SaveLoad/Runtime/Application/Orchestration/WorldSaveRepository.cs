@@ -214,6 +214,14 @@ namespace FakeMG.SaveLoad
             }
         }
 
+        public void SetAsideSnapshots(IReadOnlyList<WorldSnapshotSummary> snapshots)
+        {
+            foreach (WorldSnapshotSummary snapshot in snapshots)
+            {
+                _worldSaveCatalog.SetAsideFileAndBackup(_worldSaveCatalog.GetSnapshotFilePath(snapshot.WorldId, snapshot.FileName));
+            }
+        }
+
         public void DeleteInterruptedWrites(string worldId)
         {
             _worldSaveCatalog.DeleteInterruptedWrites(worldId);

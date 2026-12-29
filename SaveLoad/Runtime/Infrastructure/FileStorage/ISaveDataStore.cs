@@ -42,6 +42,9 @@ namespace FakeMG.SaveLoad
         /// <summary>Replaces the destination. Does nothing when the source does not exist.</summary>
         void CopyFile(string sourceFilePath, string destinationFilePath);
 
+        /// <summary>Replaces the destination. Does nothing when the source does not exist.</summary>
+        void MoveFile(string sourceFilePath, string destinationFilePath);
+
         void DeleteFile(string saveFilePath);
         void DeleteDirectory(string saveDirectoryPath);
         void DeleteKey(string key, string saveFilePath);

@@ -85,6 +85,17 @@ namespace FakeMG.SaveLoad
             File.Copy(ResolvePath(sourceFilePath), destinationPath, overwrite: true);
         }
 
+        public void MoveFile(string sourceFilePath, string destinationFilePath)
+        {
+            if (!FileExists(sourceFilePath))
+            {
+                return;
+            }
+
+            DeleteFile(destinationFilePath);
+            File.Move(ResolvePath(sourceFilePath), ResolvePath(destinationFilePath));
+        }
+
         public void DeleteFile(string saveFilePath)
         {
             if (FileExists(saveFilePath))
