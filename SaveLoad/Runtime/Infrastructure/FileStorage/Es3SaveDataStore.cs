@@ -58,7 +58,9 @@ namespace FakeMG.SaveLoad
             ES3Settings settings = CreateSettings(saveFilePath);
             // Type checking would decode the state as the type it was saved with instead of T.
             settings.typeChecking = false;
-            return ES3.Load<T>(key, settings);
+            // ES3 would lock the file until it is decoded, and whoever lists the saves meanwhile would miss this one.
+            using ES3Reader reader = ES3Reader.Create(File.ReadAllBytes(settings.path), settings);
+            return reader.Read<T>(key);
         }
 
         public string[] GetFiles(string saveDirectoryPath)

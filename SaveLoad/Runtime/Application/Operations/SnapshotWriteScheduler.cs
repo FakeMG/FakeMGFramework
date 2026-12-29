@@ -10,7 +10,8 @@ namespace FakeMG.SaveLoad
     /// <summary>
     /// Runs the file work of world snapshots on worker threads. A save normally continues in a later frame, but once the
     /// operating system may suspend the app nothing guarantees another frame, so a save must then reach its last write
-    /// within the current call. Worker threads keep running after the frames stop. Use this from the main thread.
+    /// within the current call, without waiting for the work before it. Worker threads keep running after the frames stop.
+    /// Use this from the main thread.
     /// </summary>
     public sealed class SnapshotWriteScheduler
     {
@@ -23,33 +24,23 @@ namespace FakeMG.SaveLoad
         #region Public Methods
 
         /// <summary>
-        /// Runs work that the save still has to follow up on the main thread. Completes there, with the exception that
-        /// <paramref name="step"/> threw, if any.
+        /// Runs work that the save still has to follow up on the main thread. Completes there once the work is done, or as
+        /// soon as nothing guarantees another frame. The result is the work itself, which may still be running then. It
+        /// holds the exception that <paramref name="step"/> threw, if any.
         /// </summary>
-        public UniTask RunStepAsync(Action step)
+        public UniTask<Task> RunStepAsync(Action step)
         {
-            if (CanWaitForFrames)
-            {
-                return StartOnWorker(step, isLastWrite: false).Completion.Task;
-            }
-
-            step();
-            return UniTask.CompletedTask;
+            return StartOnWorker(step, isLastWrite: false);
         }
 
         /// <summary>
         /// Runs the write that makes the save valid on disk. It always runs on a worker, so it finishes even when the app
-        /// stops running frames. Completes on the main thread like <see cref="RunStepAsync"/>.
+        /// stops running frames. Completes on the main thread once the write is done, with the exception that it threw, if any.
         /// </summary>
-        public UniTask RunLastWriteAsync(Action write)
+        public async UniTask RunLastWriteAsync(Action write)
         {
-            BackgroundWork work = StartOnWorker(write, isLastWrite: true);
-            if (!CanWaitForFrames)
-            {
-                CompleteWhatCannotWait();
-            }
-
-            return work.Completion.Task;
+            Task worker = await StartOnWorker(write, isLastWrite: true);
+            worker.GetAwaiter().GetResult();
         }
 
         /// <summary>Brings a running save to its last write before returning, and makes later saves do the same.</summary>
@@ -92,12 +83,17 @@ namespace FakeMG.SaveLoad
 
         #region Private Methods
 
-        private BackgroundWork StartOnWorker(Action action, bool isLastWrite)
+        private UniTask<Task> StartOnWorker(Action action, bool isLastWrite)
         {
             var work = new BackgroundWork(Task.Run(action), isLastWrite);
             _runningWork.Add(work);
             CompleteInLaterFrameAsync(work).Forget();
-            return work;
+            if (!CanWaitForFrames)
+            {
+                CompleteWhatCannotWait();
+            }
+
+            return work.Completion.Task;
         }
 
         private async UniTaskVoid CompleteInLaterFrameAsync(BackgroundWork work)
@@ -112,7 +108,7 @@ namespace FakeMG.SaveLoad
             while (index < _runningWork.Count)
             {
                 BackgroundWork work = _runningWork[index];
-                if (WaitForWorker(work))
+                if (!work.IsLastWrite || WaitForWorker(work))
                 {
                     // Lets the save behind it go on right here, which can start and finish other work.
                     Complete(work);
@@ -127,9 +123,8 @@ namespace FakeMG.SaveLoad
 
         private bool WaitForWorker(BackgroundWork work)
         {
-            TimeSpan limit = work.IsLastWrite ? GetRemainingHold() : Timeout.InfiniteTimeSpan;
-            // Unlike Wait, this does not throw. Complete hands a failure to the save that is waiting for the work.
-            return Task.WaitAny(new[] { work.Worker }, limit) >= 0;
+            // Unlike Wait, this does not throw. The save that is waiting for the work gets a failure from its result.
+            return Task.WaitAny(new[] { work.Worker }, GetRemainingHold()) >= 0;
         }
 
         private TimeSpan GetRemainingHold()
@@ -150,18 +145,9 @@ namespace FakeMG.SaveLoad
 
         private void Complete(BackgroundWork work)
         {
-            if (!_runningWork.Remove(work))
+            if (_runningWork.Remove(work))
             {
-                return;
-            }
-
-            if (work.Worker.IsFaulted)
-            {
-                work.Completion.TrySetException(work.Worker.Exception.InnerException);
-            }
-            else
-            {
-                work.Completion.TrySetResult();
+                work.Completion.TrySetResult(work.Worker);
             }
         }
 
@@ -169,7 +155,7 @@ namespace FakeMG.SaveLoad
         {
             public Task Worker { get; }
             public bool IsLastWrite { get; }
-            public UniTaskCompletionSource Completion { get; } = new();
+            public UniTaskCompletionSource<Task> Completion { get; } = new();
 
             public BackgroundWork(Task worker, bool isLastWrite)
             {

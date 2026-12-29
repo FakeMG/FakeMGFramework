@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
+using ES3Internal;
 using FakeMG.SaveLoad;
 using NUnit.Framework;
 
@@ -93,6 +95,47 @@ namespace FakeMG.SaveLoad.Tests
 
             Assert.That(partialState.Name, Is.EqualTo("world"));
             Assert.Throws<FormatException>(() => saveDataStore.LoadState("State", _temporaryFilePath));
+        }
+
+        /// <remarks>A save that is being read in the background must stay visible to whoever lists the saves meanwhile.</remarks>
+        [Test]
+        public void LoadPartialState_FileOpenInAnotherReader_StillReads()
+        {
+            var saveDataStore = new Es3SaveDataStore(SaveFileProtectionSettings.Plain, Path.GetTempPath());
+            saveDataStore.WriteSaveFile(_temporaryFilePath, new SaveMetadata(),
+                new Dictionary<string, object> { ["State"] = new FullState { Name = "world" } });
+            using var otherReader = new FileStream(_temporaryFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+            PartialState partialState = saveDataStore.LoadPartialState<PartialState>("State", _temporaryFilePath);
+
+            Assert.That(partialState.Name, Is.EqualTo("world"));
+        }
+
+        /// <remarks>
+        /// Fails when an update of Easy Save removes the lock that this project added to ES3TypeMgr. Without it, a background
+        /// read can make a save on the main thread write a value as the wrong type.
+        /// </remarks>
+        [Test]
+        public void TypeCache_UsedByTwoThreads_ReturnsTheRequestedTypeToEach()
+        {
+            int CountWrongTypes(Type type)
+            {
+                int wrongTypeCount = 0;
+                for (int lookup = 0; lookup < 300_000; lookup++)
+                {
+                    if (ES3TypeMgr.GetOrCreateES3Type(type)?.type != type)
+                    {
+                        wrongTypeCount++;
+                    }
+                }
+
+                return wrongTypeCount;
+            }
+
+            Task<int> background = Task.Run(() => CountWrongTypes(typeof(string)));
+            int wrongTypesHere = CountWrongTypes(typeof(long));
+
+            Assert.That(wrongTypesHere + background.GetAwaiter().GetResult(), Is.Zero);
         }
 
         [Serializable]

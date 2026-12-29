@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 
 namespace FakeMG.SaveLoad
@@ -13,6 +14,7 @@ namespace FakeMG.SaveLoad
     {
         private readonly SnapshotWriteScheduler _scheduler;
         private readonly Queue<Action> _writesLeftForCommit = new();
+        private Task _writeLeftRunning = Task.CompletedTask;
 
         public SaveFileWork(SnapshotWriteScheduler scheduler)
         {
@@ -21,28 +23,39 @@ namespace FakeMG.SaveLoad
 
         #region Public Methods
 
-        /// <summary>Completes on the main thread. Keep the read short, because it blocks when no later frame is guaranteed.</summary>
-        public async UniTask<T> ReadAsync<T>(Func<T> read)
-        {
-            T result = default;
-            await _scheduler.RunStepAsync(() => result = read());
-            return result;
-        }
-
         /// <summary>
         /// Runs <paramref name="write"/> on a worker thread, after the writes before it and before the save commits. It may not
-        /// have run yet when this completes, so it must only use data that no longer changes.
+        /// have run yet, or still be running, when this completes, so it must only use data that no longer changes.
         /// </summary>
-        public UniTask WriteBeforeCommitAsync(Action write)
+        public async UniTask WriteBeforeCommitAsync(Action write)
         {
             // Once one write is left for the commit, all later ones must follow it there to keep their order.
             if (_scheduler.CanWaitForFrames && _writesLeftForCommit.Count == 0)
             {
-                return _scheduler.RunStepAsync(write);
+                Task running = await _scheduler.RunStepAsync(write);
+                if (running.IsCompleted)
+                {
+                    running.GetAwaiter().GetResult();
+                    return;
+                }
+
+                // The app may be suspended before it ends, so the commit waits for it instead of the main thread.
+                _writeLeftRunning = running;
+                write = () => running.GetAwaiter().GetResult();
             }
 
             _writesLeftForCommit.Enqueue(write);
-            return UniTask.CompletedTask;
+        }
+
+        /// <summary>
+        /// Completes once no write of this save is running any more. A save that ends without its commit needs this, because
+        /// the next save may use the same files.
+        /// </summary>
+        public UniTask WaitForWriteLeftRunningAsync()
+        {
+            return _writeLeftRunning.IsCompleted
+                ? UniTask.CompletedTask
+                : _scheduler.RunLastWriteAsync(() => Task.WaitAny(_writeLeftRunning));
         }
 
         public void Commit(Action commit)

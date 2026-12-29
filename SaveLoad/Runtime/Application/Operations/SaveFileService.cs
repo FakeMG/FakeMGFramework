@@ -92,6 +92,11 @@ namespace FakeMG.SaveLoad
                 Echo.Error(failureReason);
             }
 
+            if (!didCommitFile)
+            {
+                await fileWork.WaitForWriteLeftRunningAsync();
+            }
+
             using var completionCancellationSource = new CancellationTokenSource();
             IReadOnlyList<string> completionFailures = await participantBatch.CompleteAsync(
                 context,

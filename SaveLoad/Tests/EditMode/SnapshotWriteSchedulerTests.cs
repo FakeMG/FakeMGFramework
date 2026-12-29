@@ -59,23 +59,24 @@ namespace FakeMG.SaveLoad.Tests
             Assert.That(failure, Is.InstanceOf<IOException>().With.Message.EqualTo("Disk full"));
         }
 
+        /// <remarks>Regression: leaving the app blocked it for as long as a running step took, which was 7 seconds on a phone.</remarks>
         [Test]
-        public void StopWaitingForFrames_StepStillRunning_BringsTheSaveToItsLastWrite()
+        public void StopWaitingForFrames_StepStillRunning_BringsTheSaveToItsLastWriteWithoutWaitingForTheStep()
         {
+            System.Threading.Tasks.Task step = null;
             bool didReachLastWrite = false;
             SaveAsync().Forget();
             async UniTaskVoid SaveAsync()
             {
-                await _scheduler.RunStepAsync(() => _writeMayFinish.Wait());
+                step = await _scheduler.RunStepAsync(() => _writeMayFinish.Wait());
                 await _scheduler.RunStepAsync(() => { });
                 didReachLastWrite = true;
             }
 
-            ThreadPool.QueueUserWorkItem(_ => _writeMayFinish.Set());
-
             _scheduler.StopWaitingForFrames();
 
             Assert.That(didReachLastWrite, Is.True);
+            Assert.That(step.IsCompleted, Is.False);
         }
 
         [Test]
@@ -154,9 +155,16 @@ namespace FakeMG.SaveLoad.Tests
             Assert.That(working.Status, Is.EqualTo(UniTaskStatus.Pending));
         }
 
-        private UniTask Run(bool isLastWrite, Action work)
+        private async UniTask Run(bool isLastWrite, Action work)
         {
-            return isLastWrite ? _scheduler.RunLastWriteAsync(work) : _scheduler.RunStepAsync(work);
+            if (isLastWrite)
+            {
+                await _scheduler.RunLastWriteAsync(work);
+                return;
+            }
+
+            System.Threading.Tasks.Task step = await _scheduler.RunStepAsync(work);
+            step.GetAwaiter().GetResult();
         }
     }
 }

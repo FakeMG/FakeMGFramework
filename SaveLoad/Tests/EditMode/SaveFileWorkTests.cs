@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 
@@ -75,14 +76,45 @@ namespace FakeMG.SaveLoad.Tests
         }
 
         [Test]
-        public void ReadAsync_AppMayBeSuspended_ReturnsTheResultWithoutAnotherFrame()
+        public void WriteBeforeCommitAsync_AppMayBeSuspendedWhileItRuns_LetsTheCommitWaitForIt()
         {
+            using var mayFinish = new ManualResetEventSlim();
+            UniTask first = _fileWork.WriteBeforeCommitAsync(() =>
+            {
+                mayFinish.Wait();
+                _fileOperations.Add("first");
+            });
+
             _scheduler.StopWaitingForFrames();
+            _fileWork.WriteBeforeCommitAsync(() => _fileOperations.Add("second")).Forget();
+            UniTask committing = _fileWork.CommitOnWorkerAsync(() => _fileOperations.Add("commit"));
 
-            UniTask<int> reading = _fileWork.ReadAsync(() => 7);
+            Assert.That(first.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+            Assert.That(committing.Status, Is.EqualTo(UniTaskStatus.Pending));
+            mayFinish.Set();
+            _scheduler.FinishAllWrites();
+            Assert.That(committing.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+            Assert.That(_fileOperations, Is.EqualTo(new[] { "first", "second", "commit" }));
+        }
 
-            Assert.That(reading.Status, Is.EqualTo(UniTaskStatus.Succeeded));
-            Assert.That(reading.GetAwaiter().GetResult(), Is.EqualTo(7));
+        [Test]
+        public void CommitOnWorkerAsync_WriteThatWasStillRunningFails_CommitsNothing()
+        {
+            using var mayFinish = new ManualResetEventSlim();
+            _fileWork.WriteBeforeCommitAsync(() =>
+            {
+                mayFinish.Wait();
+                throw new IOException("Disk full");
+            }).Forget();
+            _scheduler.StopWaitingForFrames();
+            _fileWork.WriteBeforeCommitAsync(() => _fileOperations.Add("second")).Forget();
+            UniTask committing = _fileWork.CommitOnWorkerAsync(() => _fileOperations.Add("commit"));
+
+            mayFinish.Set();
+            _scheduler.FinishAllWrites();
+
+            Assert.That(() => committing.GetAwaiter().GetResult(), Throws.InstanceOf<IOException>().With.Message.EqualTo("Disk full"));
+            Assert.That(_fileOperations, Is.Empty);
         }
     }
 }

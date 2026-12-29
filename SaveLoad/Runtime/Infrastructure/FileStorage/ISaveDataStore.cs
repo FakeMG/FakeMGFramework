@@ -19,13 +19,15 @@ namespace FakeMG.SaveLoad
 
         /// <summary>
         /// Loads only the members that <typeparamref name="T"/> declares, whatever type the state was saved as. The rest is
-        /// skipped without being decoded, so this suits a few small members of a large state.
+        /// skipped without being decoded, so this suits a few small members of a large state. Any thread may call it, and
+        /// the file stays open only while its bytes are copied.
         /// </summary>
         T LoadPartialState<T>(string key, string saveFilePath) where T : class;
 
         string[] GetFiles(string saveDirectoryPath);
         string[] GetDirectories(string saveDirectoryPath);
         void CopyFile(string sourceFilePath, string destinationFilePath);
+
         void DeleteFile(string saveFilePath);
         void DeleteDirectory(string saveDirectoryPath);
         void DeleteKey(string key, string saveFilePath);

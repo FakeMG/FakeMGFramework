@@ -12,6 +12,42 @@ namespace FakeMG.SaveLoad.Tests
 {
     public sealed class SaveFileServiceTests
     {
+        /// <remarks>The next save may write the files that a leftover write of the failed one would still change or delete.</remarks>
+        [Test]
+        public void SaveAsync_FailsWhileAWriteIsStillRunning_EndsOnlyAfterThatWrite()
+        {
+            const string WORLD_ID = "world_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+            using var mayFinish = new ManualResetEventSlim();
+            var scheduler = new SnapshotWriteScheduler();
+            IAtomicFileTransaction atomicFileTransaction = Substitute.For<IAtomicFileTransaction>();
+            var saveFileService = new SaveFileService(new TestSaveDataStoreFactory(Substitute.For<ISaveDataStore>()), atomicFileTransaction,
+                Substitute.For<ISaveMigrationPlan>(), new TestSaveEnvironment(), new SaveMetadataValidator(), scheduler);
+            IAsyncSaveParticipant participant = Substitute.For<IAsyncSaveParticipant>();
+            participant.PrepareSaveAsync(Arg.Any<SaveOperationContext>(), Arg.Any<CancellationToken>())
+                .Returns(call => FailDuringWriteAsync(call.Arg<SaveOperationContext>().FileWork));
+            async UniTask FailDuringWriteAsync(SaveFileWork fileWork)
+            {
+                await fileWork.WriteBeforeCommitAsync(() => mayFinish.Wait());
+                throw new InvalidOperationException("Capture failed");
+            }
+
+            LogAssert.Expect(LogType.Error, new Regex("Failed to save.*Capture failed", RegexOptions.Singleline));
+            UniTask<SaveFileWriteResult> saving = saveFileService.SaveAsync(
+                new SaveFileDescriptor($"Saves/{WORLD_ID}/manual_1.sav", WORLD_ID, SaveFileKind.Manual, SaveFileProtectionSettings.Plain),
+                new Dictionary<string, object>(), new[] { participant }, DateTime.UtcNow, CancellationToken.None).Preserve();
+
+            scheduler.StopWaitingForFrames();
+            UniTaskStatus statusDuringWrite = saving.Status;
+            mayFinish.Set();
+            scheduler.FinishAllWrites();
+
+            Assert.That(statusDuringWrite, Is.EqualTo(UniTaskStatus.Pending));
+            Assert.That(saving.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+            Assert.That(saving.GetAwaiter().GetResult().Succeeded, Is.False);
+            participant.Received(1).CompleteSaveAsync(Arg.Any<SaveOperationContext>(), false, Arg.Any<CancellationToken>());
+            atomicFileTransaction.DidNotReceive().Commit(Arg.Any<string>(), Arg.Any<Action<string>>());
+        }
+
         [Test]
         public async System.Threading.Tasks.Task LoadAsync_CrossOwnerMetadata_RejectsWithoutMutatingState()
         {
