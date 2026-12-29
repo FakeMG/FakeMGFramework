@@ -8,10 +8,7 @@ namespace FakeMG.SaveLoad
     /// </summary>
     internal sealed class LazyDecryptionStream : CryptoStream
     {
-        // These follow ES3's AESEncryptionAlgorithm: a random IV that is also the salt, then AES-CBC with PKCS7 padding.
-        private const int BLOCK_BYTES = 16;
-        private const int KEY_BYTES = 16;
-        private const int PASSWORD_ITERATIONS = 100;
+        private const int BLOCK_BYTES = SaveFileProtection.BLOCK_BYTES;
 
         private readonly Stream _encryptedFile;
         private readonly ICryptoTransform _decryptor;
@@ -32,14 +29,10 @@ namespace FakeMG.SaveLoad
             }
 
             byte[] initializationVector = ReadBlock(encryptedFile, 0);
-            using var keyDerivation = new Rfc2898DeriveBytes(password, initializationVector, PASSWORD_ITERATIONS);
-            using var algorithm = Aes.Create();
-            algorithm.Mode = CipherMode.CBC;
-            algorithm.Padding = PaddingMode.PKCS7;
-            algorithm.Key = keyDerivation.GetBytes(KEY_BYTES);
+            using SymmetricAlgorithm algorithm = SaveFileProtection.CreateAlgorithm(password, initializationVector);
             ThrowIfEndIsInvalid(encryptedFile, algorithm);
             encryptedFile.Position = BLOCK_BYTES;
-            return new LazyDecryptionStream(encryptedFile, algorithm.CreateDecryptor(algorithm.Key, initializationVector));
+            return new LazyDecryptionStream(encryptedFile, algorithm.CreateDecryptor());
         }
 
         protected override void Dispose(bool disposing)

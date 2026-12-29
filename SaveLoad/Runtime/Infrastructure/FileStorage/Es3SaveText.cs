@@ -11,8 +11,8 @@ namespace FakeMG.SaveLoad
     /// Holds a complete save file as JSON text, with a placeholder for each large array that is still to be written.
     /// </summary>
     /// <remarks>
-    /// Encoding needs the thread that owns the states. Writing the result uses neither ES3's type cache, which is not
-    /// safe to share between threads, nor any object that gameplay can change, so any thread may do it.
+    /// Encoding needs the thread that owns the states. Writing the result uses neither ES3, which is not safe to
+    /// share between threads, nor any object that gameplay can change, so any thread may do it.
     /// </remarks>
     internal sealed class Es3SaveText
     {

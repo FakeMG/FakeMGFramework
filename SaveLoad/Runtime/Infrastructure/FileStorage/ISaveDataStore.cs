@@ -3,6 +3,11 @@ using System.Collections.Generic;
 
 namespace FakeMG.SaveLoad
 {
+    /// <remarks>
+    /// Members that decode or encode whole states need the main thread, because ES3 shares its type cache between calls
+    /// without a lock. Any thread may call the rest: <see cref="LoadMetadata"/>, <see cref="LoadPartialState{T}"/> and the
+    /// members that handle whole files and directories.
+    /// </remarks>
     public interface ISaveDataStore
     {
         bool FileExists(string saveFilePath);
@@ -19,13 +24,22 @@ namespace FakeMG.SaveLoad
 
         /// <summary>
         /// Loads only the members that <typeparamref name="T"/> declares, whatever type the state was saved as. The rest is
-        /// skipped without being decoded, so this suits a few small members of a large state. Any thread may call it, and
-        /// the file stays open only while its bytes are copied.
+        /// skipped without being decoded, so this suits a few small members of a large state. The file stays open only
+        /// while its bytes are copied.
         /// </summary>
+        /// <remarks>
+        /// Fills public fields that are strings, booleans, numbers, enums, <see cref="DateTime"/>, or arrays and objects of
+        /// these.
+        /// </remarks>
         T LoadPartialState<T>(string key, string saveFilePath) where T : class;
 
+        /// <summary>Returns file names without their directory, and none when the directory does not exist.</summary>
         string[] GetFiles(string saveDirectoryPath);
+
+        /// <summary>Returns directory names without their parent, and none when the parent does not exist.</summary>
         string[] GetDirectories(string saveDirectoryPath);
+
+        /// <summary>Replaces the destination. Does nothing when the source does not exist.</summary>
         void CopyFile(string sourceFilePath, string destinationFilePath);
 
         void DeleteFile(string saveFilePath);

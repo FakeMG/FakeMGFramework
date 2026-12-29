@@ -1,35 +1,36 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using ES3Internal;
+using System.Linq;
+using Cysharp.Threading.Tasks;
 
 namespace FakeMG.SaveLoad
 {
+    /// <remarks>
+    /// ES3 is not safe to share between threads, not even for unrelated files. Everything that uses it gets its settings
+    /// from <see cref="CreateSettings"/>, which rejects other threads than the main one.
+    /// </remarks>
     public sealed class Es3SaveDataStore : ISaveDataStore
     {
-        private readonly ES3Settings _settingsTemplate;
+        private readonly SaveFileProtectionSettings _protectionSettings;
         private readonly string _storageRootPath;
 
         public Es3SaveDataStore(SaveFileProtectionSettings protectionSettings, string storageRootPath)
         {
-            if (protectionSettings == null)
-            {
-                throw new System.ArgumentNullException(nameof(protectionSettings));
-            }
-            _storageRootPath = storageRootPath ?? throw new System.ArgumentNullException(nameof(storageRootPath));
-            _settingsTemplate = Es3FileSettingsFactory.Create(storageRootPath, protectionSettings);
+            _protectionSettings = protectionSettings ?? throw new ArgumentNullException(nameof(protectionSettings));
+            _storageRootPath = storageRootPath ?? throw new ArgumentNullException(nameof(storageRootPath));
         }
 
         #region Public Methods
 
         public bool FileExists(string saveFilePath)
         {
-            return ES3.FileExists(CreateSettings(saveFilePath));
+            return File.Exists(ResolvePath(saveFilePath));
         }
 
         public bool DirectoryExists(string saveDirectoryPath)
         {
-            return string.IsNullOrEmpty(saveDirectoryPath) || ES3.DirectoryExists(CreateSettings(saveDirectoryPath));
+            return string.IsNullOrEmpty(saveDirectoryPath) || Directory.Exists(ResolvePath(saveDirectoryPath));
         }
 
         public bool KeyExists(string key, string saveFilePath)
@@ -44,8 +45,8 @@ namespace FakeMG.SaveLoad
                 return null;
             }
 
-            using ES3Reader reader = Es3LazyFileReader.Open(CreateSettings(saveFilePath));
-            return reader.Read<SaveMetadata>(SaveFileCatalog.METADATA_KEY, null);
+            var file = new FileStream(ResolvePath(saveFilePath), FileMode.Open, FileAccess.Read, FileShare.Read);
+            return TryLoadEntry(file, SaveFileCatalog.METADATA_KEY, out SaveMetadata metadata) ? metadata : null;
         }
 
         public object LoadState(string key, string saveFilePath)
@@ -55,69 +56,50 @@ namespace FakeMG.SaveLoad
 
         public T LoadPartialState<T>(string key, string saveFilePath) where T : class
         {
-            ES3Settings settings = CreateSettings(saveFilePath);
-            // Type checking would decode the state as the type it was saved with instead of T.
-            settings.typeChecking = false;
-            // ES3 would lock the file until it is decoded, and whoever lists the saves meanwhile would miss this one.
-            using ES3Reader reader = ES3Reader.Create(File.ReadAllBytes(settings.path), settings);
-            return reader.Read<T>(key);
+            // Decoding from the file itself would keep it open, and whoever lists the saves meanwhile could miss this one.
+            var fileCopy = new MemoryStream(File.ReadAllBytes(ResolvePath(saveFilePath)));
+            return TryLoadEntry(fileCopy, key, out T partialState)
+                ? partialState
+                : throw new KeyNotFoundException($"The save file '{saveFilePath}' has no entry '{key}'.");
         }
 
         public string[] GetFiles(string saveDirectoryPath)
         {
-            if (!string.IsNullOrEmpty(saveDirectoryPath))
-            {
-                return ES3.GetFiles(CreateSettings(saveDirectoryPath));
-            }
-
-            if (!Directory.Exists(_storageRootPath))
-            {
-                return System.Array.Empty<string>();
-            }
-
-            string[] filePaths = Directory.GetFiles(_storageRootPath);
-            for (int fileIndex = 0; fileIndex < filePaths.Length; fileIndex++)
-            {
-                filePaths[fileIndex] = Path.GetFileName(filePaths[fileIndex]);
-            }
-
-            return filePaths;
+            return ListNames(saveDirectoryPath, Directory.GetFiles);
         }
 
         public string[] GetDirectories(string saveDirectoryPath)
         {
-            if (!string.IsNullOrEmpty(saveDirectoryPath))
-            {
-                return ES3.GetDirectories(CreateSettings(saveDirectoryPath));
-            }
-
-            if (!Directory.Exists(_storageRootPath))
-            {
-                return System.Array.Empty<string>();
-            }
-
-            string[] directoryPaths = Directory.GetDirectories(_storageRootPath);
-            for (int directoryIndex = 0; directoryIndex < directoryPaths.Length; directoryIndex++)
-            {
-                directoryPaths[directoryIndex] = Path.GetFileName(directoryPaths[directoryIndex]);
-            }
-
-            return directoryPaths;
+            return ListNames(saveDirectoryPath, Directory.GetDirectories);
         }
 
         public void CopyFile(string sourceFilePath, string destinationFilePath)
         {
-            ES3.CopyFile(CreateSettings(sourceFilePath), CreateSettings(destinationFilePath));
+            if (!FileExists(sourceFilePath))
+            {
+                return;
+            }
+
+            string destinationPath = ResolvePath(destinationFilePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(destinationPath));
+            File.Copy(ResolvePath(sourceFilePath), destinationPath, overwrite: true);
         }
 
         public void DeleteFile(string saveFilePath)
         {
-            ES3.DeleteFile(CreateSettings(saveFilePath));
+            if (FileExists(saveFilePath))
+            {
+                File.Delete(ResolvePath(saveFilePath));
+            }
         }
 
         public void DeleteDirectory(string saveDirectoryPath)
         {
-            ES3.DeleteDirectory(CreateSettings(saveDirectoryPath));
+            string directoryPath = ResolvePath(saveDirectoryPath);
+            if (Directory.Exists(directoryPath))
+            {
+                Directory.Delete(directoryPath, recursive: true);
+            }
         }
 
         public void DeleteKey(string key, string saveFilePath)
@@ -145,14 +127,14 @@ namespace FakeMG.SaveLoad
 
         public Action<string> PrepareSaveFile(SaveMetadata metadata, IReadOnlyDictionary<string, object> capturedStates)
         {
-            Es3SaveText saveText = Es3SaveText.Encode(metadata, capturedStates, _settingsTemplate);
+            Es3SaveText saveText = Es3SaveText.Encode(metadata, capturedStates, CreateSettings(_storageRootPath));
             return saveFilePath =>
             {
-                ES3Settings settings = CreateSettings(saveFilePath);
-                Directory.CreateDirectory(Path.GetDirectoryName(settings.path));
-                using var fileStream = new FileStream(settings.path, FileMode.Create, FileAccess.Write, FileShare.None);
-                using Stream protectedStream = ES3Stream.CreateStream(fileStream, settings, ES3FileMode.Write);
-                saveText.WriteTo(protectedStream);
+                string resolvedFilePath = ResolvePath(saveFilePath);
+                Directory.CreateDirectory(Path.GetDirectoryName(resolvedFilePath));
+                var file = new FileStream(resolvedFilePath, FileMode.Create, FileAccess.Write, FileShare.None);
+                using Stream protectedFile = SaveFileProtection.OpenWrite(file, _protectionSettings);
+                saveText.WriteTo(protectedFile);
             };
         }
 
@@ -160,14 +142,33 @@ namespace FakeMG.SaveLoad
 
         #region Private Methods
 
+        private bool TryLoadEntry<T>(Stream file, string key, out T entry) where T : class
+        {
+            using var reader = new SaveJsonReader(SaveFileProtection.OpenRead(file, _protectionSettings));
+            return reader.TryReadEntry(key, out entry);
+        }
+
+        private string[] ListNames(string saveDirectoryPath, Func<string, string[]> listPaths)
+        {
+            string directoryPath = ResolvePath(saveDirectoryPath);
+            return Directory.Exists(directoryPath)
+                ? listPaths(directoryPath).Select(Path.GetFileName).ToArray()
+                : Array.Empty<string>();
+        }
+
+        private string ResolvePath(string savePath)
+        {
+            return Path.IsPathRooted(savePath) ? savePath : Path.Combine(_storageRootPath, savePath);
+        }
+
         private ES3Settings CreateSettings(string saveFilePath)
         {
-            string resolvedFilePath = Path.IsPathRooted(saveFilePath)
-                ? saveFilePath
-                : Path.Combine(_storageRootPath, saveFilePath);
-            ES3Settings settings = (ES3Settings)_settingsTemplate.Clone();
-            settings.path = resolvedFilePath;
-            return settings;
+            if (!PlayerLoopHelper.IsMainThread)
+            {
+                throw new InvalidOperationException("Easy Save can only be used on the main thread.");
+            }
+
+            return Es3FileSettingsFactory.Create(ResolvePath(saveFilePath), _protectionSettings);
         }
 
         #endregion
