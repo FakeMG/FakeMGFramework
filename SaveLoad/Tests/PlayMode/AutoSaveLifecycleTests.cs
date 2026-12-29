@@ -38,6 +38,7 @@ namespace FakeMG.SaveLoad.Tests.PlayMode
             builder.RegisterInstance(_requester);
             builder.RegisterInstance(configuration);
             builder.Register<AutoSaveGate>(Lifetime.Singleton);
+            builder.Register<SnapshotWriteScheduler>(Lifetime.Singleton);
             builder.Register<WorldLifecycleAutoSave>(Lifetime.Singleton);
             builder.Register<IntervalAutoSaveService>(Lifetime.Singleton);
             _container = builder.Build();
@@ -87,7 +88,7 @@ namespace FakeMG.SaveLoad.Tests.PlayMode
         public void CannotFlushWhenAutoSaveIsTurnedOff()
         {
             var configuration = new WorldSaveConfiguration(5, 30f, 0.1f, false, "Test", _startupPolicySO);
-            var lifecycle = new WorldLifecycleAutoSave(_requester, configuration, new AutoSaveGate());
+            var lifecycle = new WorldLifecycleAutoSave(_requester, configuration, new AutoSaveGate(), new SnapshotWriteScheduler());
 
             Assert.That(lifecycle.CanFlush, Is.False);
         }

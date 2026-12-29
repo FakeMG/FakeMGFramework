@@ -50,12 +50,12 @@ namespace FakeMG.SaveLoad.Tests
                 Arg.Is<string>(path => path.EndsWith("world.json.tmp")),
                 Arg.Is<SaveMetadata>(metadata => metadata.SaveKind == SaveFileKind.WorldManifest),
                 Arg.Any<IReadOnlyDictionary<string, object>>());
-            saveDataStore.Received(1).WriteSaveFile(
-                Arg.Is<string>(path => path.Contains("autosave_") && path.EndsWith(".sav.tmp")),
+            saveDataStore.Received(1).PrepareSaveFile(
                 Arg.Is<SaveMetadata>(metadata => metadata.SaveKind == SaveFileKind.Auto),
                 Arg.Any<IReadOnlyDictionary<string, object>>());
-            saveDataStore.DidNotReceive().WriteSaveFile(
-                Arg.Any<string>(),
+            atomicFileTransaction.Received(1).Commit(
+                Arg.Is<string>(path => path.Contains("autosave_") && path.EndsWith(".sav")), Arg.Any<Action<string>>());
+            saveDataStore.DidNotReceive().PrepareSaveFile(
                 Arg.Is<SaveMetadata>(metadata => metadata.SaveKind == SaveFileKind.Manual),
                 Arg.Any<IReadOnlyDictionary<string, object>>());
         }
@@ -80,10 +80,11 @@ namespace FakeMG.SaveLoad.Tests
 
             Assert.That(creationResult.Succeeded, Is.True);
             Assert.That(saveResult.Succeeded, Is.True);
-            saveDataStore.Received(1).WriteSaveFile(
-                Arg.Is<string>(path => path.Contains("manual_") && path.EndsWith(".sav.tmp")),
+            saveDataStore.Received(1).PrepareSaveFile(
                 Arg.Is<SaveMetadata>(metadata => metadata.SaveKind == SaveFileKind.Manual),
                 Arg.Any<IReadOnlyDictionary<string, object>>());
+            atomicFileTransaction.Received(1).Commit(
+                Arg.Is<string>(path => path.Contains("manual_") && path.EndsWith(".sav")), Arg.Any<Action<string>>());
         }
 
         [TestCase(null)]
@@ -183,6 +184,7 @@ namespace FakeMG.SaveLoad.Tests
             Assert.That(autoSave.Status, Is.EqualTo(WorldSaveStatus.NoActiveWorld));
             saveDataStore.DidNotReceive().WriteSaveFile(
                 Arg.Any<string>(), Arg.Any<SaveMetadata>(), Arg.Any<IReadOnlyDictionary<string, object>>());
+            saveDataStore.DidNotReceive().PrepareSaveFile(Arg.Any<SaveMetadata>(), Arg.Any<IReadOnlyDictionary<string, object>>());
         }
 
         [Test]
@@ -226,7 +228,8 @@ namespace FakeMG.SaveLoad.Tests
                 atomicFileTransaction,
                 Substitute.For<ISaveMigrationPlan>(),
                 new TestSaveEnvironment(),
-                new SaveMetadataValidator());
+                new SaveMetadataValidator(),
+                new SnapshotWriteScheduler());
             var worldSaveCatalog = new WorldSaveCatalog(
                 saveDataStoreFactory,
                 SaveFileProtectionSettings.Plain);

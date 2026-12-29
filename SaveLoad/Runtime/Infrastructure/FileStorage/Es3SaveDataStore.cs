@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using ES3Internal;
 
 namespace FakeMG.SaveLoad
 {
@@ -37,12 +39,26 @@ namespace FakeMG.SaveLoad
 
         public SaveMetadata LoadMetadata(string saveFilePath)
         {
-            return ES3.Load(SaveFileCatalog.METADATA_KEY, new SaveMetadata(), CreateSettings(saveFilePath));
+            if (!FileExists(saveFilePath))
+            {
+                return null;
+            }
+
+            using ES3Reader reader = Es3LazyFileReader.Open(CreateSettings(saveFilePath));
+            return reader.Read<SaveMetadata>(SaveFileCatalog.METADATA_KEY, null);
         }
 
         public object LoadState(string key, string saveFilePath)
         {
             return ES3.Load(key, CreateSettings(saveFilePath));
+        }
+
+        public T LoadPartialState<T>(string key, string saveFilePath) where T : class
+        {
+            ES3Settings settings = CreateSettings(saveFilePath);
+            // Type checking would decode the state as the type it was saved with instead of T.
+            settings.typeChecking = false;
+            return ES3.Load<T>(key, settings);
         }
 
         public string[] GetFiles(string saveDirectoryPath)
@@ -122,14 +138,20 @@ namespace FakeMG.SaveLoad
             SaveMetadata metadata,
             IReadOnlyDictionary<string, object> capturedStates)
         {
-            // One writer preserves ES3's runtime type headers while encrypting/compressing the complete payload once.
-            using var writer = ES3Writer.Create(CreateSettings(saveFilePath));
-            writer.Write<SaveMetadata>(SaveFileCatalog.METADATA_KEY, metadata);
-            foreach (KeyValuePair<string, object> capturedState in capturedStates)
+            PrepareSaveFile(metadata, capturedStates)(saveFilePath);
+        }
+
+        public Action<string> PrepareSaveFile(SaveMetadata metadata, IReadOnlyDictionary<string, object> capturedStates)
+        {
+            Es3SaveText saveText = Es3SaveText.Encode(metadata, capturedStates, _settingsTemplate);
+            return saveFilePath =>
             {
-                writer.Write<object>(capturedState.Key, capturedState.Value);
-            }
-            writer.Save(overwriteKeys: false);
+                ES3Settings settings = CreateSettings(saveFilePath);
+                Directory.CreateDirectory(Path.GetDirectoryName(settings.path));
+                using var fileStream = new FileStream(settings.path, FileMode.Create, FileAccess.Write, FileShare.None);
+                using Stream protectedStream = ES3Stream.CreateStream(fileStream, settings, ES3FileMode.Write);
+                saveText.WriteTo(protectedStream);
+            };
         }
 
         #endregion

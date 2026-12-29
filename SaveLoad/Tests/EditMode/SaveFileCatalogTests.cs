@@ -21,7 +21,6 @@ namespace FakeMG.SaveLoad.Tests
             saveDataStore.DirectoryExists(string.Empty).Returns(true);
             saveDataStore.GetFiles(string.Empty).Returns(new[] { "settings.json" });
             saveDataStore.FileExists("settings.json").Returns(true);
-            saveDataStore.KeyExists(SaveFileCatalog.METADATA_KEY, "settings.json").Returns(true);
             saveDataStore.LoadMetadata("settings.json").Returns(metadata);
             var saveFileCatalog = new SaveFileCatalog(saveDataStore);
 
@@ -60,7 +59,6 @@ namespace FakeMG.SaveLoad.Tests
             saveDataStore.DirectoryExists(string.Empty).Returns(true);
             saveDataStore.GetFiles(string.Empty).Returns(new[] { "settings.json" });
             saveDataStore.FileExists("settings.json").Returns(true);
-            saveDataStore.KeyExists(SaveFileCatalog.METADATA_KEY, "settings.json").Returns(true);
             saveDataStore.LoadMetadata("settings.json").Returns(new SaveMetadata
             {
                 TimestampUtc = DateTime.UtcNow,

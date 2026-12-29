@@ -36,7 +36,8 @@ namespace FakeMG.SaveLoad.Tests
                 atomicFileTransaction,
                 migrationPlan,
                 new TestSaveEnvironment(),
-                new SaveMetadataValidator());
+                new SaveMetadataValidator(),
+                new SnapshotWriteScheduler());
             LogAssert.Expect(
                 LogType.Error,
                 new Regex($"Save owner '{STORED_WORLD_ID}' does not match '{REQUESTED_WORLD_ID}'", RegexOptions.Singleline));
@@ -86,7 +87,8 @@ namespace FakeMG.SaveLoad.Tests
                 atomicFileTransaction,
                 migrationPlan,
                 new TestSaveEnvironment(),
-                new SaveMetadataValidator());
+                new SaveMetadataValidator(),
+                new SnapshotWriteScheduler());
 
             SaveFileLoadResult result = await saveFileService.LoadAsync(
                 new SaveFileDescriptor(
@@ -135,7 +137,8 @@ namespace FakeMG.SaveLoad.Tests
                 atomicFileTransaction,
                 migrationPlan,
                 new TestSaveEnvironment(),
-                new SaveMetadataValidator());
+                new SaveMetadataValidator(),
+                new SnapshotWriteScheduler());
             LogAssert.Expect(LogType.Error, new Regex("Failed to load candidate 'settings\\.json'.*corrupt", RegexOptions.Singleline));
             LogAssert.Expect(LogType.Error, new Regex("No valid candidate could load 'settings\\.json'.*corrupt", RegexOptions.Singleline));
 
@@ -184,7 +187,8 @@ namespace FakeMG.SaveLoad.Tests
                 atomicFileTransaction,
                 migrationPlan,
                 new TestSaveEnvironment(),
-                new SaveMetadataValidator());
+                new SaveMetadataValidator(),
+                new SnapshotWriteScheduler());
 
             SaveFileLoadResult result = await saveFileService.LoadAsync(
                 new SaveFileDescriptor(
@@ -261,6 +265,10 @@ namespace FakeMG.SaveLoad.Tests
                 CancellationToken cancellationToken)
             {
                 return UniTask.CompletedTask;
+            }
+
+            public void OnStatesCaptured()
+            {
             }
 
             public UniTask ApplyLoadedStateAsync(

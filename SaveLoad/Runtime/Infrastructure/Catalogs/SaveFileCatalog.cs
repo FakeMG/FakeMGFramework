@@ -289,8 +289,7 @@ namespace FakeMG.SaveLoad
             metadata = null;
             try
             {
-                if (IsTransactionCompanion(saveFilePath) || !_saveDataStore.FileExists(saveFilePath) ||
-                    !_saveDataStore.KeyExists(METADATA_KEY, saveFilePath))
+                if (IsTransactionCompanion(saveFilePath) || !_saveDataStore.FileExists(saveFilePath))
                 {
                     return false;
                 }
@@ -350,7 +349,7 @@ namespace FakeMG.SaveLoad
         public static bool IsTransactionCompanion(string saveFilePath)
         {
             return saveFilePath.EndsWith(".bak", StringComparison.OrdinalIgnoreCase) ||
-                   saveFilePath.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
+                   AtomicFileTransactionPaths.IsTemporaryPath(saveFilePath);
         }
 
         [Conditional("UNITY_EDITOR")]

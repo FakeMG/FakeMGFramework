@@ -49,7 +49,8 @@ namespace FakeMG.SaveLoad.Tests
                 atomicFileTransaction,
                 migrationPlan,
                 saveEnvironment,
-                new SaveMetadataValidator());
+                new SaveMetadataValidator(),
+                new SnapshotWriteScheduler());
             var worldSaveCatalog = new WorldSaveCatalog(
                 saveDataStoreFactory,
                 SaveFileProtectionSettings.Plain,

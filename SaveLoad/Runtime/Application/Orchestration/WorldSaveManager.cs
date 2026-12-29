@@ -374,6 +374,7 @@ namespace FakeMG.SaveLoad
 
                 _activeWorldManifest = activatedManifest;
                 _lastWorldSaveResult = null;
+                _worldSaveRepository.DeleteInterruptedWrites(worldId);
                 return WorldOperationResult.Success();
             }
 

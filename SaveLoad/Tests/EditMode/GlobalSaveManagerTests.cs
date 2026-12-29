@@ -24,7 +24,8 @@ namespace FakeMG.SaveLoad.Tests
                 atomicFileTransaction,
                 migrationPlan,
                 new TestSaveEnvironment(),
-                new SaveMetadataValidator());
+                new SaveMetadataValidator(),
+                new SnapshotWriteScheduler());
             var document = new TestGlobalSaveDocument();
             using var globalSaveManager = new GlobalSaveManager(
                 saveFileService,
@@ -63,7 +64,8 @@ namespace FakeMG.SaveLoad.Tests
                     atomicFileTransaction,
                     migrationPlan,
                     new TestSaveEnvironment(),
-                    new SaveMetadataValidator()),
+                    new SaveMetadataValidator(),
+                    new SnapshotWriteScheduler()),
                 saveTimeProvider,
                 new IGlobalSaveDocument[]
                 {

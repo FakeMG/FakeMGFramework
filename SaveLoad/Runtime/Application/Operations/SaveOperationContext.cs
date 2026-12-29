@@ -21,13 +21,17 @@ namespace FakeMG.SaveLoad
         public SaveFileKind SaveKind { get; }
         public DateTime TimestampUtc { get; }
 
+        /// <summary>Participants run their own file reads and writes through this, so that the save can finish while the app is suspended.</summary>
+        public SaveFileWork FileWork { get; }
+
         public SaveOperationContext(
-            string saveDirectoryPath, string saveFilePath, SaveFileKind saveKind, DateTime timestampUtc)
+            string saveDirectoryPath, string saveFilePath, SaveFileKind saveKind, DateTime timestampUtc, SaveFileWork fileWork)
         {
             SaveDirectoryPath = saveDirectoryPath;
             SaveFilePath = saveFilePath;
             SaveKind = saveKind;
             TimestampUtc = timestampUtc;
+            FileWork = fileWork;
         }
     }
 

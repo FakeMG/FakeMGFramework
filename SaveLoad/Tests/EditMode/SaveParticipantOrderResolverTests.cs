@@ -70,6 +70,10 @@ namespace FakeMG.SaveLoad.Tests
                 return UniTask.CompletedTask;
             }
 
+            public void OnStatesCaptured()
+            {
+            }
+
             public UniTask ApplyLoadedStateAsync(
                 LoadOperationContext context,
                 CancellationToken cancellationToken)

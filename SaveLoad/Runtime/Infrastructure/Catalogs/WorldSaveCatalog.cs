@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using FakeMG.Framework;
 
@@ -141,6 +142,28 @@ namespace FakeMG.SaveLoad
             DeleteIfPresent(AtomicFileTransactionPaths.GetBackupPath(saveFilePath));
             DeleteIfPresent(AtomicFileTransactionPaths.GetTemporaryPath(saveFilePath));
             DeleteIfPresent(AtomicFileTransactionPaths.GetRecoveryTemporaryPath(saveFilePath));
+        }
+
+        /// <summary>
+        /// Deletes what a write leaves behind when the app is closed during it. Only call this while nothing writes to the world.
+        /// </summary>
+        public void DeleteInterruptedWrites(string worldId)
+        {
+            string worldDirectoryPath = SaveFileCatalog.CreateWorldDirectoryPath(worldId);
+            try
+            {
+                foreach (string fileName in _saveDataStore.GetFiles(worldDirectoryPath + "/"))
+                {
+                    if (AtomicFileTransactionPaths.IsTemporaryPath(fileName))
+                    {
+                        _saveDataStore.DeleteFile($"{worldDirectoryPath}/{Path.GetFileName(fileName)}");
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Echo.Warning($"Could not delete interrupted writes of world '{worldId}': {exception.Message}");
+            }
         }
 
         #endregion

@@ -22,7 +22,8 @@ namespace FakeMG.SaveLoad.Tests
                 .Returns(UniTask.FromException(new InvalidOperationException("prepare failed")));
 
             var batch = new AsyncSaveParticipantBatch();
-            var context = new SaveOperationContext(string.Empty, "test.sav", SaveFileKind.Manual, DateTime.UtcNow);
+            var context = new SaveOperationContext(string.Empty, "test.sav", SaveFileKind.Manual, DateTime.UtcNow,
+                new SaveFileWork(new SnapshotWriteScheduler()));
 
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
                 await batch.PrepareAsync(new[] { first, failing, neverEntered }, context, CancellationToken.None));

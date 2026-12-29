@@ -66,10 +66,94 @@ namespace FakeMG.SaveLoad.Tests
                 Throws.InstanceOf<Exception>());
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void LoadMetadata_AllProtectionCombinations_ReturnsWhatWasSaved(bool isEncryptionEnabled, bool isCompressionEnabled)
+        {
+            string temporaryFilePath = CreateTemporaryFilePath();
+            var saveDataStore = new Es3SaveDataStore(CreateProtectionSettings(isEncryptionEnabled, isCompressionEnabled), Path.GetTempPath());
+            SaveMetadata metadata = CreateMetadata();
+            saveDataStore.WriteSaveFile(temporaryFilePath, metadata, new Dictionary<string, object> { ["Rewards"] = new int[20_000] });
+
+            SaveMetadata loadedMetadata = saveDataStore.LoadMetadata(temporaryFilePath);
+
+            Assert.That(loadedMetadata.OwnerId, Is.EqualTo(metadata.OwnerId));
+            Assert.That(loadedMetadata.SaveKind, Is.EqualTo(metadata.SaveKind));
+            Assert.That(loadedMetadata.ApplicationVersion, Is.EqualTo(metadata.ApplicationVersion));
+            Assert.That(loadedMetadata.TimestampUtc, Is.EqualTo(metadata.TimestampUtc));
+        }
+
+        [Test]
+        public void LoadMetadata_MetadataAfterALargeState_IsFound()
+        {
+            string temporaryFilePath = CreateTemporaryFilePath();
+            SaveFileProtectionSettings protectionSettings = CreateProtectionSettings(true, true);
+            var saveDataStore = new Es3SaveDataStore(protectionSettings, Path.GetTempPath());
+            using (ES3Writer writer = ES3Writer.Create(Es3FileSettingsFactory.Create(temporaryFilePath, protectionSettings)))
+            {
+                writer.Write<object>("Rewards", new int[20_000]);
+                writer.Write<SaveMetadata>(SaveFileCatalog.METADATA_KEY, CreateMetadata());
+                writer.Save(false);
+            }
+
+            Assert.That(saveDataStore.LoadMetadata(temporaryFilePath).OwnerId, Is.EqualTo(CreateMetadata().OwnerId));
+        }
+
+        [Test]
+        public void LoadMetadata_NoMetadataOrNoFile_ReturnsNull()
+        {
+            string temporaryFilePath = CreateTemporaryFilePath();
+            var saveDataStore = new Es3SaveDataStore(CreateProtectionSettings(true, true), Path.GetTempPath());
+            Assert.That(saveDataStore.LoadMetadata(temporaryFilePath), Is.Null);
+
+            saveDataStore.SaveState("Score", 42, temporaryFilePath);
+
+            Assert.That(saveDataStore.LoadMetadata(temporaryFilePath), Is.Null);
+        }
+
+        /// <remarks>
+        /// Reading only the start of a file must not make a file that was cut short look valid. Such a file would then count
+        /// as one of the snapshots to keep, and an intact older one could be deleted in its place.
+        /// </remarks>
+        [Test]
+        public void LoadMetadata_FileCutShortAtAnyLength_FailsWheneverDecryptingAllOfItFails()
+        {
+            string temporaryFilePath = CreateTemporaryFilePath();
+            var saveDataStore = new Es3SaveDataStore(CreateProtectionSettings(true, true), Path.GetTempPath());
+            saveDataStore.WriteSaveFile(temporaryFilePath, CreateMetadata(), new Dictionary<string, object> { ["Score"] = 42 });
+            byte[] completeFile = File.ReadAllBytes(temporaryFilePath);
+
+            for (int lengthBytes = 0; lengthBytes <= completeFile.Length; lengthBytes++)
+            {
+                File.WriteAllBytes(temporaryFilePath, completeFile.AsSpan(0, lengthBytes).ToArray());
+
+                bool canLoadMetadata = Succeeds(() => saveDataStore.LoadMetadata(temporaryFilePath));
+
+                // KeyExists goes through ES3's own stream, which decrypts the whole file.
+                bool canDecryptAll = Succeeds(() => saveDataStore.KeyExists(SaveFileCatalog.METADATA_KEY, temporaryFilePath));
+                Assert.That(canLoadMetadata, Is.EqualTo(canDecryptAll), $"Cut to {lengthBytes} of {completeFile.Length} bytes.");
+            }
+        }
+
         [Test]
         public void Constructor_EncryptionWithoutPassword_ThrowsArgumentException()
         {
             Assert.Throws<ArgumentException>(() => new SaveFileProtectionSettings(true, false, string.Empty));
+        }
+
+        private static bool Succeeds(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private string CreateTemporaryFilePath()

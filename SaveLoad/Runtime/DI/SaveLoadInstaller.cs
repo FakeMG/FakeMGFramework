@@ -66,6 +66,7 @@ namespace FakeMG.SaveLoad
             builder.Register<AsyncSaveParticipantDependencyOrderResolver>(Lifetime.Singleton);
             builder.Register<WorldSaveCatalog>(Lifetime.Singleton);
             builder.Register<WorldSnapshotRetentionPolicy>(Lifetime.Singleton);
+            builder.Register<SnapshotWriteScheduler>(Lifetime.Singleton);
             builder.Register<SaveFileService>(Lifetime.Singleton);
             builder.Register<WorldSaveRepository>(Lifetime.Singleton).AsSelf().As<IWorldSnapshotReader>();
             builder.Register<GlobalSaveManager>(Lifetime.Singleton)

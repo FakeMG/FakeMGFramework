@@ -1,3 +1,5 @@
+using System;
+
 namespace FakeMG.SaveLoad
 {
     public static class AtomicFileTransactionPaths
@@ -21,6 +23,11 @@ namespace FakeMG.SaveLoad
         public static string GetRecoveryTemporaryPath(string canonicalFilePath)
         {
             return canonicalFilePath + RECOVERY_TEMPORARY_SUFFIX;
+        }
+
+        public static bool IsTemporaryPath(string filePath)
+        {
+            return filePath.EndsWith(TEMPORARY_SUFFIX, StringComparison.OrdinalIgnoreCase);
         }
 
         #endregion

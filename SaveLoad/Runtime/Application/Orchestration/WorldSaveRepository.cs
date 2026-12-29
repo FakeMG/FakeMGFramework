@@ -214,6 +214,11 @@ namespace FakeMG.SaveLoad
             }
         }
 
+        public void DeleteInterruptedWrites(string worldId)
+        {
+            _worldSaveCatalog.DeleteInterruptedWrites(worldId);
+        }
+
         public void DeleteWorld(string worldId)
         {
             _worldSaveCatalog.DeleteWorld(worldId);

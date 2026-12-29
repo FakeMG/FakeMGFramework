@@ -14,19 +14,22 @@ namespace FakeMG.SaveLoad
         private readonly ISaveMigrationPlan _migrationPlan;
         private readonly ISaveEnvironment _saveEnvironment;
         private readonly SaveMetadataValidator _metadataValidator;
+        private readonly SnapshotWriteScheduler _snapshotWriteScheduler;
 
         public SaveFileService(
             ISaveDataStoreFactory saveDataStoreFactory,
             IAtomicFileTransaction atomicFileTransaction,
             ISaveMigrationPlan migrationPlan,
             ISaveEnvironment saveEnvironment,
-            SaveMetadataValidator metadataValidator)
+            SaveMetadataValidator metadataValidator,
+            SnapshotWriteScheduler snapshotWriteScheduler)
         {
             _saveDataStoreFactory = saveDataStoreFactory;
             _atomicFileTransaction = atomicFileTransaction;
             _migrationPlan = migrationPlan;
             _saveEnvironment = saveEnvironment;
             _metadataValidator = metadataValidator;
+            _snapshotWriteScheduler = snapshotWriteScheduler;
         }
 
         #region Public Methods
@@ -39,11 +42,13 @@ namespace FakeMG.SaveLoad
             CancellationToken cancellationToken)
         {
             ISaveDataStore saveDataStore = _saveDataStoreFactory.Create(descriptor.Profile);
+            var fileWork = new SaveFileWork(_snapshotWriteScheduler);
             var context = new SaveOperationContext(
                 SaveFileCatalog.GetSaveDirectoryPath(descriptor.FilePath),
                 descriptor.FilePath,
                 descriptor.SaveKind,
-                timestampUtc);
+                timestampUtc,
+                fileWork);
             var participantBatch = new AsyncSaveParticipantBatch();
             bool didCommitFile = false;
             string failureReason = string.Empty;
@@ -60,9 +65,20 @@ namespace FakeMG.SaveLoad
                     SaveKind = descriptor.SaveKind,
                     OwnerId = descriptor.OwnerId,
                 };
-                _atomicFileTransaction.Commit(
-                    descriptor.FilePath,
-                    temporaryFilePath => saveDataStore.WriteSaveFile(temporaryFilePath, metadata, states));
+                if (descriptor.SaveKind is SaveFileKind.Auto or SaveFileKind.Manual)
+                {
+                    // World snapshots can take seconds to write, unlike the other small documents.
+                    Action<string> writeSaveFile = saveDataStore.PrepareSaveFile(metadata, states);
+                    participantBatch.NotifyStatesCaptured();
+                    await fileWork.CommitOnWorkerAsync(() => _atomicFileTransaction.Commit(descriptor.FilePath, writeSaveFile));
+                }
+                else
+                {
+                    fileWork.Commit(() => _atomicFileTransaction.Commit(
+                        descriptor.FilePath,
+                        temporaryFilePath => saveDataStore.WriteSaveFile(temporaryFilePath, metadata, states)));
+                }
+
                 didCommitFile = true;
                 Echo.Log($"Saved '{descriptor.FilePath}'.");
             }

@@ -7,25 +7,48 @@ namespace FakeMG.SaveLoad
 {
     public sealed class WorldLifecycleAutoSave
     {
+        // Android reports the app as not responding when a pause blocks for about 5 seconds.
+        private static readonly TimeSpan _pauseHoldLimit = TimeSpan.FromSeconds(2);
+
         private readonly IWorldAutoSaveRequester _requester;
         private readonly WorldSaveConfiguration _configuration;
         private readonly AutoSaveGate _gate;
+        private readonly SnapshotWriteScheduler _writeScheduler;
+        private bool _isFocused = true;
+        private bool _isPaused;
 
         /// <summary>Whether focus loss or quit would save: only with autosave on, a world open, and autosave not suspended.</summary>
         public bool CanFlush => _configuration.IsAutoSaveEnabled && _requester.HasActiveWorld && !_gate.IsSuspended;
 
         #region Public Methods
 
-        public WorldLifecycleAutoSave(IWorldAutoSaveRequester requester, WorldSaveConfiguration configuration, AutoSaveGate gate)
+        public WorldLifecycleAutoSave(IWorldAutoSaveRequester requester, WorldSaveConfiguration configuration, AutoSaveGate gate,
+            SnapshotWriteScheduler writeScheduler)
         {
             _requester = requester;
             _configuration = configuration;
             _gate = gate;
+            _writeScheduler = writeScheduler;
         }
 
         public UniTask FocusChangedAsync(bool isFocused, CancellationToken cancellationToken)
         {
+            _isFocused = isFocused;
+            UpdateWriteScheduling();
             return isFocused || !CanFlush ? UniTask.CompletedTask : FlushAsync("application focus loss", cancellationToken);
+        }
+
+        /// <remarks>Platforms differ in whether they report the pause or the focus loss first, so either one counts.</remarks>
+        public void PauseChanged(bool isPaused)
+        {
+            _isPaused = isPaused;
+            UpdateWriteScheduling();
+        }
+
+        /// <summary>Finishes any snapshot that is still being written. The app is closing and will not run another frame.</summary>
+        public void FinishBeforeQuit()
+        {
+            _writeScheduler.FinishAllWrites();
         }
 
         public async UniTask FlushAsync(string lifecycleReason, CancellationToken cancellationToken)
@@ -57,6 +80,27 @@ namespace FakeMG.SaveLoad
             finally
             {
                 flushLifetime.Cancel();
+            }
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        private void UpdateWriteScheduling()
+        {
+            if (_isFocused && !_isPaused)
+            {
+                _writeScheduler.ResumeWaitingForFrames();
+            }
+            else if (_isPaused)
+            {
+                // The app may be closed at any moment from here on, so get the save on the disk first if it is quick enough.
+                _writeScheduler.HoldForLastWrites(_pauseHoldLimit);
+            }
+            else
+            {
+                _writeScheduler.StopWaitingForFrames();
             }
         }
 

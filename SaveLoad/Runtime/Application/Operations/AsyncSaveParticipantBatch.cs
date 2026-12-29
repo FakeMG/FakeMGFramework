@@ -29,6 +29,14 @@ namespace FakeMG.SaveLoad
             }
         }
 
+        public void NotifyStatesCaptured()
+        {
+            for (int participantIndex = _enteredParticipants.Count - 1; participantIndex >= 0; participantIndex--)
+            {
+                _enteredParticipants[participantIndex].OnStatesCaptured();
+            }
+        }
+
         public async UniTask ApplyLoadedStateAsync(
             IReadOnlyList<IAsyncSaveParticipant> participants,
             LoadOperationContext context,

@@ -38,6 +38,16 @@ namespace FakeMG.SaveLoad
             _autoSave.FocusChangedAsync(isFocused, _lifetimeCancellationSource.Token).Forget();
         }
 
+        private void OnApplicationPause(bool isPaused)
+        {
+            _autoSave.PauseChanged(isPaused);
+        }
+
+        private void OnApplicationQuit()
+        {
+            _autoSave.FinishBeforeQuit();
+        }
+
         private void OnDestroy()
         {
             _lifetimeCancellationSource.Cancel();
@@ -50,9 +60,10 @@ namespace FakeMG.SaveLoad
         #region Public Methods
 
         [Inject]
-        public void Construct(IWorldAutoSaveRequester autoSaveRequester, WorldSaveConfiguration configuration, AutoSaveGate gate)
+        public void Construct(IWorldAutoSaveRequester autoSaveRequester, WorldSaveConfiguration configuration, AutoSaveGate gate,
+            SnapshotWriteScheduler writeScheduler)
         {
-            _autoSave = new WorldLifecycleAutoSave(autoSaveRequester, configuration, gate);
+            _autoSave = new WorldLifecycleAutoSave(autoSaveRequester, configuration, gate, writeScheduler);
         }
 
         #endregion

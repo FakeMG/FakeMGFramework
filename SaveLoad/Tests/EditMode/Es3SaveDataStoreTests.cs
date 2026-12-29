@@ -79,5 +79,33 @@ namespace FakeMG.SaveLoad.Tests
             Assert.That(saveDataStore.LoadState("Mission", _temporaryFilePath), Is.EqualTo("claimed"));
             Assert.That(saveDataStore.LoadState("Rewards", _temporaryFilePath), Is.EqualTo(new[] { 100, 25 }));
         }
+
+        [Test]
+        public void LoadPartialState_StateSavedAsAnotherType_ReadsOnlyTheDeclaredMembers()
+        {
+            var saveDataStore = new Es3SaveDataStore(SaveFileProtectionSettings.Plain, Path.GetTempPath());
+            var state = new FullState { Values = new[] { 4, 5 }, Name = "world" };
+            saveDataStore.WriteSaveFile(_temporaryFilePath, new SaveMetadata(), new Dictionary<string, object> { ["State"] = state });
+            // A value that cannot be decoded as a number proves that the undeclared member is skipped.
+            File.WriteAllText(_temporaryFilePath, File.ReadAllText(_temporaryFilePath).Replace("4", "four"));
+
+            PartialState partialState = saveDataStore.LoadPartialState<PartialState>("State", _temporaryFilePath);
+
+            Assert.That(partialState.Name, Is.EqualTo("world"));
+            Assert.Throws<FormatException>(() => saveDataStore.LoadState("State", _temporaryFilePath));
+        }
+
+        [Serializable]
+        private sealed class FullState
+        {
+            public int[] Values;
+            public string Name;
+        }
+
+        [Serializable]
+        private sealed class PartialState
+        {
+            public string Name;
+        }
     }
 }
