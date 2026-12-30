@@ -7,10 +7,10 @@ namespace FakeMG.SaveLoad
     /// <see cref="ISaveDataStore.PrepareSaveFile"/> leave that work to a worker thread. The saved JSON has the same content.
     /// </summary>
     /// <remarks>
-    /// Nothing may change an array of this type once a save has captured it. Mark each subclass with
+    /// Nothing may change an array of this type, or its items, once a save has captured it. Mark each subclass with
     /// <c>[Preserve]</c> and give it a public parameterless constructor so that ES3 finds it.
     /// </remarks>
-    public abstract class Es3LargeArrayType<TItem> : ES3ArrayType where TItem : struct
+    public abstract class Es3LargeArrayType<TItem> : ES3ArrayType
     {
         protected Es3LargeArrayType() : base(typeof(TItem[]))
         {
@@ -52,6 +52,12 @@ namespace FakeMG.SaveLoad
                 if (itemIndex > 0)
                 {
                     writer.WriteCharacter(',');
+                }
+
+                if (items[itemIndex] == null)
+                {
+                    writer.WriteNull();
+                    continue;
                 }
 
                 writer.StartObject();

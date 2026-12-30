@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using ES3Internal;
 using ES3Types;
 using NUnit.Framework;
@@ -19,6 +20,7 @@ namespace FakeMG.SaveLoad.Tests
             _store = new Es3SaveDataStore(SaveFileProtectionSettings.Plain, Path.GetTempPath());
             // Constructing the type registers it, which ES3's scan does only for game assemblies.
             _ = new NumberArrayType();
+            _ = new LabelArrayType();
         }
 
         [TearDown]
@@ -88,6 +90,41 @@ namespace FakeMG.SaveLoad.Tests
         }
 
         [Test]
+        public void WriteSaveFile_ObjectsWithText_HasTheSameJsonAsEs3AndLoadsIt()
+        {
+            var labels = new[]
+            {
+                new Label { Text = "quote \" slash / backslash \\ curly \u201C\u201D" },
+                new Label { Text = "\b\f\n\r\t" },
+                new Label { Text = "\u00E9 \u6C34 \U0001F30A" },
+                new Label { Text = string.Empty },
+                new Label { Text = null },
+                null,
+            };
+            var state = new LabelState { Labels = labels };
+            string es3FilePath = _temporaryFilePath + ".expected";
+            try
+            {
+                using (ES3Writer writer = ES3Writer.Create(Es3FileSettingsFactory.Create(es3FilePath, SaveFileProtectionSettings.Plain)))
+                {
+                    writer.Write<SaveMetadata>(SaveFileCatalog.METADATA_KEY, new SaveMetadata());
+                    writer.Write<object>("State", state);
+                    writer.Save(false);
+                }
+
+                _store.WriteSaveFile(_temporaryFilePath, new SaveMetadata(), new Dictionary<string, object> { ["State"] = state });
+
+                Assert.That(ReadWithoutWhitespace(_temporaryFilePath), Is.EqualTo(ReadWithoutWhitespace(es3FilePath)));
+                var loaded = (LabelState)_store.LoadState("State", _temporaryFilePath);
+                Assert.That(loaded.Labels.Select(label => label?.Text), Is.EqualTo(labels.Select(label => label?.Text)));
+            }
+            finally
+            {
+                File.Delete(es3FilePath);
+            }
+        }
+
+        [Test]
         public void PrepareSaveFile_LargeArray_LeavesItsEncodingToTheWrite()
         {
             NumberArrayType.WrittenItemCount = 0;
@@ -133,6 +170,26 @@ namespace FakeMG.SaveLoad.Tests
             public Number[] Empty = Array.Empty<Number>();
             public Number[] Missing;
             public string Name;
+        }
+
+        [Serializable]
+        public sealed class Label
+        {
+            public string Text;
+        }
+
+        [Serializable]
+        public sealed class LabelState
+        {
+            public Label[] Labels;
+        }
+
+        private sealed class LabelArrayType : Es3LargeArrayType<Label>
+        {
+            protected override void WriteMembers(in Label item, SaveJsonWriter writer)
+            {
+                writer.WriteMember(nameof(item.Text), item.Text);
+            }
         }
 
         private sealed class NumberArrayType : Es3LargeArrayType<Number>
