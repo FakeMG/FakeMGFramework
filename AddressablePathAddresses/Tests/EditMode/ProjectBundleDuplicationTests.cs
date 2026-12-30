@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Build.AnalyzeRules;
 using UnityEngine.SceneManagement;
@@ -48,17 +49,25 @@ namespace FakeMG.AddressablePathAddresses.Tests
             }
         }
 
+        /// <remarks>
+        /// The analysis builds for the active platform, but Unity refuses that build while the Build window has another platform
+        /// selected. So the active platform is selected for the duration of the analysis.
+        /// </remarks>
         private static IReadOnlyList<string> RunDuplicateAnalysis()
         {
             var rule = new CheckBundleDupeDependencies();
+            BuildTargetGroup previouslySelectedGroup = EditorUserBuildSettings.selectedBuildTargetGroup;
             try
             {
+                EditorUserBuildSettings.selectedBuildTargetGroup =
+                    BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget);
                 return rule.RefreshAnalysis(AddressableAssetSettingsDefaultObject.Settings)
                     .Select(result => result.resultName)
                     .ToArray();
             }
             finally
             {
+                EditorUserBuildSettings.selectedBuildTargetGroup = previouslySelectedGroup;
                 rule.ClearAnalysis();
             }
         }
